@@ -1,0 +1,18 @@
+:root {
+  --bg: #0b0e13;
+  --panel: #11161f;
+  --panel-2: #0f141c;
+  --text: #e6eaf2;
+  --muted: #9aa7b4;
+  --accent-2: #2a6cff;
+  --border: #1e2633;
+  --sel-red: rgba(255, 71, 87, 0.2);
+  --unsel-green: rgba(50, 213, 131, 0.22);
+  --focus-blue: rgba(122,162,255,.12);
+  --c-username: #9aa7b4;
+  --c-comment: #e6eaf2;
+  --key-color: #00ff00;
+  --overlay-w: 420px;
+  --dash-w: 520px;
+  --chat-h: 320px;
+}

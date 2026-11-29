@@ -1,0 +1,11 @@
+.questions-wrap{overflow:auto; height:100%;}
+.questions{list-style:none; margin:0; padding:0; font-family: ui-monospace, monospace; font-size:14px;}
+.questions li{
+  display:grid; grid-template-columns:200px minmax(0,1fr) 60px;
+  gap:12px; align-items:center; border-bottom:1px solid var(--border);
+  padding:10px 16px; cursor:pointer; white-space:nowrap; overflow:hidden;
+}
+.q-author{ color: var(--c-username); overflow:hidden; text-overflow:ellipsis; }
+.q-text{ color: var(--c-comment); overflow:hidden; text-overflow:ellipsis; }
+.q-idx{ text-align:right; color: var(--muted); font-variant-numeric: tabular-nums; }
+.footer{ border-top:1px solid var(--border); padding:10px 16px; display:flex; align-items:center; justify-content:space-between; gap:12px; }

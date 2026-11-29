@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>TikTok Live Dashboard</title>
+
+  <!-- CSS (existing layout.css is already in your ZIP) -->
+  <link rel="stylesheet" href="css/theme.css"/>
+  <link rel="stylesheet" href="css/base.css"/>
+  <link rel="stylesheet" href="css/layout.css"/>
+  <link rel="stylesheet" href="css/questions.css"/>
+  <link rel="stylesheet" href="css/widgets.css"/>
+  <link rel="stylesheet" href="css/modal.css"/>
+  <link rel="stylesheet" href="css/utilities.css"/>
+</head>
+<body>
+  <div class="page">
+    <header class="global-header">
+      <!-- Always-visible overlay frame (chroma filled when empty) -->
+      <div class="overlay-box" id="overlay-box">
+        <img id="ov-pfp" class="ov-pfp" alt="">
+        <div class="ov-text-area">
+          <div id="ov-label" class="ov-label"></div>
+          <div id="ov-comment" class="ov-comment"></div>
+        </div>
+      </div>
+      <div class="controls">
+        <h1 class="title">Question Dashboard</h1>
+        <span id="badge-debug" class="badge debug" style="display:none;">DEBUG</span>
+        <button id="btn-settings" class="btn">⚙ Settings</button>
+        <button id="btn-refresh" class="btn">↻ Refresh</button>
+        <span id="questions-meta" class="status">UI Ready</span>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- LEFT: Questions (stub list for now) -->
+      <div class="app" id="left-app">
+        <div class="questions-wrap">
+          <ul class="questions" id="questions"></ul>
+        </div>
+        <div class="footer">
+          <div class="shortcuts">
+            <span class="kbd">↑/↓</span> Move
+            <span class="kbd">Space/Enter</span> Toggle
+            <span class="kbd">Esc</span> Clear
+          </div>
+          <div id="selection-info" class="status">No question selected</div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Top row = Widget A, Widget B, Overlay Logs -->
+      <aside class="widgets" id="widgets">
+        <div class="widgets-stack">
+          <div class="widgets-top">
+            <section class="widget" id="widgetA">
+              <header><span>Widget A</span><small class="status" id="widgetA-meta"></small></header>
+              <div class="widget-body"><div class="scrollbox"><ul class="lb"></ul></div></div>
+            </section>
+            <section class="widget" id="widgetB">
+              <header><span>Widget B</span><small class="status" id="widgetB-meta"></small></header>
+              <div class="widget-body"><div class="scrollbox"><ul class="lb"></ul></div></div>
+            </section>
+            <section class="widget" id="overlay-logs">
+              <header><span>Overlay Logs</span><small class="status">Events</small></header>
+              <div class="widget-body"><div class="scrollbox"><ul id="overlay-log" class="debug-log"></ul></div></div>
+            </section>
+          </div>
+
+          <!-- Chat occupies remaining height and owns its scrollbar -->
+          <section class="widget chat" id="chat">
+            <header><span>Chat</span><small id="comments-meta" class="status">Idle</small></header>
+            <div class="widget-body"><div class="scrollbox"><ul id="comments-log" class="debug-log"></ul></div></div>
+          </section>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Settings Modal -->
+  <div id="backdrop" class="modal-backdrop" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal" role="document">
+      <div class="modal-header">
+        <div class="modal-title">Settings</div>
+        <button id="btn-close" class="btn ghost" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <div class="section-title">Global</div>
+          <div class="grid-3">
+            <div class="row">
+              <label for="debug-global"><input id="debug-global" type="checkbox" style="margin-right:8px;">Enable Debug Simulation (All)</label>
+            </div>
+            <div class="row">
+              <label for="overlay-avatar"><input id="overlay-avatar" type="checkbox" style="margin-right:8px;">Show Avatar in Overlay</label>
+            </div>
+          </div>
+        </div>
+        <div>
+          <div class="section-title">Widgets</div>
+          <div class="grid-3">
+            <div class="row">
+              <label for="widgetA-type">Widget A Type</label>
+              <select id="widgetA-type">
+                <option value="gifts:update">Gifts</option>
+                <option value="likes:update">Likes</option>
+                <option value="shares:update">Shares</option>
+                <option value="follows:update">Follows</option>
+                <option value="subs:update">Subscribes</option>
+                <option value="joins:update">Joins</option>
+                <option value="mod:update">Moderation</option>
+                <option value="comments:message">Comments</option>
+              </select>
+            </div>
+            <div class="row">
+              <label for="widgetB-type">Widget B Type</label>
+              <select id="widgetB-type">
+                <option value="mod:update">Moderation</option>
+                <option value="gifts:update">Gifts</option>
+                <option value="likes:update">Likes</option>
+                <option value="shares:update">Shares</option>
+                <option value="follows:update">Follows</option>
+                <option value="subs:update">Subscribes</option>
+                <option value="joins:update">Joins</option>
+                <option value="comments:message">Comments</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-copy" class="btn">Copy Link</button>
+        <button id="btn-save" class="btn primary">Save (Update URL)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JS -->
+  <script type="module" src="js/boot.js"></script>
+  <script src="js/config.js"></script>
+</body>
+</html>

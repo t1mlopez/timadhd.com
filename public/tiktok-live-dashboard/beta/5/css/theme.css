@@ -1,0 +1,19 @@
+:root{
+  --bg: #0b0e13;
+  --panel: #11161f;
+  --panel-2: #0f141c;
+  --text: #e6eaf2;
+  --muted: #9aa7b4;
+  --accent: #7aa2ff;
+  --accent-2: #2a6cff;
+  --border: #1e2633;
+
+  /* Overlay/chroma */
+  --overlay-w: 420px;
+  --overlay-chroma: #00ff00; /* default green */
+  --overlay-blue: #0000ff;
+
+  /* Colors for usernames/comments (questions list) */
+  --c-username: #9aa7b4;
+  --c-comment: #e6eaf2;
+}

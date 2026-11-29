@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>Live Host Conversation Manager</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="A real-time conversation dashboard for TikTok Live hosts to manage chats, track gifts/follows, reduce overwhelm, and build stronger audience relationships." />
+
+  <style>
+    :root {
+      --bg: #05070c;
+      --panel: #0d111a;
+      --card: #111827;
+      --line: rgba(255,255,255,0.08);
+      --text: #e8edf6;
+      --muted: #9fb3c8;
+      --accent: #7ef2ff;
+      --accent-2: #a855f7;
+      --warning: #fbbf24;
+      --success: #58f0a7;
+      --shadow: 0 20px 60px rgba(0,0,0,0.45);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+
+    body {
+      margin: 0;
+      font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background:
+        radial-gradient(circle at 10% 20%, rgba(110,231,255,0.08), transparent 35%),
+        radial-gradient(circle at 80% 0%, rgba(168,85,247,0.10), transparent 30%),
+        var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+
+    header {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(5,7,12,0.85);
+      backdrop-filter: blur(10px);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    .headerRow {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 900;
+      letter-spacing: -0.2px;
+    }
+
+    .brandDot {
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: linear-gradient(135deg, rgba(126,242,255,1), rgba(168,85,247,1));
+      box-shadow: 0 0 0 6px rgba(126,242,255,0.08);
+    }
+
+    .navLinks {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    main { padding: 44px 0 70px; }
+
+    h1 {
+      font-size: 44px;
+      line-height: 1.08;
+      margin: 0 0 12px;
+      letter-spacing: -0.6px;
+    }
+
+    p {
+      color: var(--muted);
+      margin: 0 0 12px;
+      max-width: 860px;
+    }
+
+    h2 {
+      font-size: 26px;
+      margin: 48px 0 12px;
+      letter-spacing: -0.2px;
+    }
+
+    .hero {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 28px;
+      align-items: center;
+      margin-top: 10px;
+    }
+
+    @media (max-width: 940px) {
+      .hero { grid-template-columns: 1fr; }
+      h1 { font-size: 36px; }
+    }
+
+    .ctaRow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 20px;
+    }
+
+    .cta {
+      padding: 12px 18px;
+      border-radius: 14px;
+      font-weight: 800;
+      border: 1px solid var(--line);
+      background: linear-gradient(135deg, rgba(126,242,255,0.16), rgba(168,85,247,0.16));
+      color: var(--text);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.25);
+      transition: transform 0.12s ease, box-shadow 0.12s ease, border-color 0.12s ease;
+    }
+
+    .cta:hover {
+      transform: translateY(-1px);
+      border-color: rgba(126,242,255,0.5);
+      box-shadow: 0 16px 40px rgba(0,0,0,0.35);
+      text-decoration: none;
+    }
+
+    .cta.secondary {
+      background: rgba(255,255,255,0.04);
+      font-weight: 750;
+    }
+
+    .cta.secondary:hover { border-color: rgba(255,255,255,0.18); }
+
+    /* Demo button: make it stand out */
+    .cta.demo {
+      background: linear-gradient(135deg, rgba(251,191,36,0.22), rgba(168,85,247,0.16));
+      border-color: rgba(251,191,36,0.35);
+      box-shadow: 0 12px 38px rgba(251,191,36,0.10);
+    }
+    .cta.demo:hover {
+      border-color: rgba(251,191,36,0.55);
+      box-shadow: 0 18px 50px rgba(251,191,36,0.14);
+    }
+
+    /* Screenshot preview */
+    .previewWrap {
+      border: 1px dashed var(--line);
+      border-radius: 18px;
+      background: rgba(255,255,255,0.03);
+      padding: 10px;
+      box-shadow: var(--shadow);
+    }
+
+    .preview {
+      width: 100%;
+      height: 360px;
+      border-radius: 14px;
+      overflow: hidden;
+      background: rgba(0,0,0,0.18);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: zoom-in;
+      position: relative;
+    }
+
+    .preview img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain; /* preserve aspect ratio */
+      display: block;
+    }
+
+    .previewHint {
+      position: absolute;
+      bottom: 10px;
+      right: 10px;
+      font-size: 12px;
+      color: var(--muted);
+      padding: 6px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(0,0,0,0.35);
+      backdrop-filter: blur(10px);
+      pointer-events: none;
+    }
+
+    /* Sections */
+    .grid3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 16px;
+      margin-top: 18px;
+    }
+
+    @media (max-width: 980px) {
+      .grid3 { grid-template-columns: 1fr; }
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 18px;
+      box-shadow: 0 14px 40px rgba(0,0,0,0.28);
+    }
+
+    .card h3 {
+      margin: 0 0 8px;
+      font-size: 16px;
+      letter-spacing: -0.2px;
+    }
+
+    .card p { margin: 0; }
+
+    .steps {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 14px 40px rgba(0,0,0,0.28);
+      max-width: 980px;
+    }
+
+    .steps ol { margin: 12px 0 0 18px; padding: 0; }
+    .steps li { margin-bottom: 12px; color: var(--muted); }
+
+    code {
+      background: rgba(255,255,255,0.06);
+      padding: 4px 8px;
+      border-radius: 10px;
+      color: var(--text);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 0.95em;
+    }
+
+    .note {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.04);
+      color: var(--muted);
+      max-width: 980px;
+    }
+
+    .pillRow {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+
+    .pill {
+      font-size: 13px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.04);
+      color: var(--muted);
+    }
+
+    .pill strong { color: var(--text); }
+
+    footer {
+      border-top: 1px solid var(--line);
+      padding: 28px 0;
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    /* Lightbox modal */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      background: rgba(0,0,0,0.78);
+      z-index: 9999;
+      padding: 24px;
+    }
+
+    .lightbox.open { display: flex; }
+
+    .lightboxInner {
+      width: min(1200px, 96vw);
+      height: min(820px, 92vh);
+      background: rgba(5,7,12,0.9);
+      border: 1px solid var(--line);
+      border-radius: 18px;
+      box-shadow: var(--shadow);
+      overflow: hidden;
+      position: relative;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+
+    .lightboxBar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .lightboxClose {
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.06);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 8px 10px;
+      cursor: pointer;
+      font-weight: 800;
+    }
+
+    .lightboxImgWrap {
+      height: 100%;
+      background: rgba(0,0,0,0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .lightboxImg {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+      cursor: zoom-out;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <div class="container headerRow">
+    <div class="brand">
+      <span class="brandDot" aria-hidden="true"></span>
+      <span>Live Host Conversation Manager</span>
+    </div>
+
+    <div class="navLinks">
+      <a href="/host/dashboard" target="_blank" rel="noreferrer noopener">Open Dashboard</a>
+      <span>•</span>
+      <a href="/host/dashboard?demo=true" target="_blank" rel="noreferrer noopener">See a Demo</a>
+      <span>•</span>
+      <a href="https://buymeacoffee.com/timadhd" target="_blank" rel="noreferrer noopener">Donate</a>
+      <span>•</span>
+      <a href="https://www.tiktok.com/@tim.adhd" target="_blank" rel="noreferrer noopener">Follow on TikTok</a>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="container">
+
+    <section class="hero">
+      <div>
+        <h1>Keep up with your Live — without losing the important stuff.</h1>
+        <p>
+          When your Live gets busy, messages fly by, context gets lost, and it’s easy to miss the people you actually want to connect with.
+          This dashboard helps you manage many conversations at once — calmly — while keeping quality and relationships front and center.
+        </p>
+
+        <div class="pillRow" aria-label="Highlights">
+          <span class="pill">Real-time chat threading</span>
+          <span class="pill">Priority conversations</span>
+          <span class="pill">Follower & gift tracking</span>
+          <span class="pill">Top likers leaderboard</span>
+          <span class="pill">Less overwhelm</span>
+        </div>
+
+        <div class="ctaRow">
+          <a class="cta" href="/host/dashboard" target="_blank" rel="noreferrer noopener">🚀 Open the Dashboard</a>
+          <a class="cta demo" href="/host/dashboard?demo=true" target="_blank" rel="noreferrer noopener">✨ See a Demo</a>
+          <a class="cta secondary" href="https://buymeacoffee.com/timadhd" target="_blank" rel="noreferrer noopener">☕ Donate</a>
+          <a class="cta secondary" href="https://www.tiktok.com/@tim.adhd" target="_blank" rel="noreferrer noopener">📲 Follow @tim.adhd</a>
+        </div>
+      </div>
+
+      <div class="previewWrap">
+        <div class="preview" id="previewBtn" title="Click to expand">
+          <img src="screenshot.png" alt="Dashboard screenshot preview (click to expand)">
+          <div class="previewHint">Click to expand</div>
+        </div>
+      </div>
+    </section>
+
+    <h2>Why this exists</h2>
+    <div class="grid3">
+      <div class="card">
+        <h3>1) No more messages getting lost</h3>
+        <p>
+          Busy lives are chaotic. This organizes messages into conversation threads so you can respond with context instead of guessing.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>2) Better relationships through context</h3>
+        <p>
+          When you can see the thread, you remember what was said, what you replied, and what matters to that viewer — more meaningful connection.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>3) Reduce overwhelm (and host burnout)</h3>
+        <p>
+          Less frantic scrolling, fewer missed moments, and more control when your Live ramps up — reducing overwhelm that can lead to burnout.
+        </p>
+      </div>
+    </div>
+
+    <h2>What it helps you do</h2>
+    <div class="grid3">
+      <div class="card">
+        <h3>Track & remember key “thank you” moments</h3>
+        <p>
+          Built-in panels help you keep track of new followers and gifts so you don’t lose track of who you’ve thanked.
+          Clear/mark actions help you stay organized during high activity.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Handle many conversations with quality</h3>
+        <p>
+          Threaded conversations, unread counts, priority marking, and search make it easier to manage lots of people at once —
+          without “drive-by” replies.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Stay in control when things get loud</h3>
+        <p>
+          High-volume mode, filters (Unread / Priority / Recent), and “jump to newest” help you work fast without losing structure.
+        </p>
+      </div>
+    </div>
+
+    <h2>Before you use the dashboard</h2>
+    <div class="steps">
+      <p style="margin:0 0 10px; color: var(--muted);">
+        This dashboard does not connect to TikTok directly. It listens to event data that your computer is already receiving through TikFinity.
+      </p>
+
+      <div class="pillRow">
+        <span class="pill"><strong>Required:</strong> TikFinity (Free download)</span>
+        <span class="pill"><strong>Required:</strong> WebSocket enabled in TikFinity</span>
+        <span class="pill"><strong>Required:</strong> Python (only to run a local web server)</span>
+      </div>
+
+      <div class="note">
+        <strong>Install TikFinity (Free download):</strong>
+        <a href="https://tikfinity.ymnkp.com/" target="_blank" rel="noreferrer noopener">TikFinity website</a>
+        <br><br>
+        <strong>Important privacy/safety note:</strong>
+        This webpage only parses and reorganizes information that TikFinity already gathers on <em>your</em> computer and transmits over WebSocket.
+        Nothing is ever transmitted out by this page, and the dashboard cannot make any changes to your TikTok account or access it directly.
+        It’s a read-only view of the WS data stream.
+      </div>
+    </div>
+
+    <h2>Simple setup (step-by-step)</h2>
+    <div class="steps">
+      <ol>
+        <li>
+          <strong style="color:var(--text)">Install TikFinity (Free)</strong><br>
+          Download and install TikFinity:
+          <a href="https://tikfinity.ymnkp.com/" target="_blank" rel="noreferrer noopener">tikfinity.ymnkp.com</a><br>
+          Then sign in to your TikTok account inside TikFinity.
+        </li>
+
+        <li>
+          <strong style="color:var(--text)">Enable the WebSocket (WS) output in TikFinity</strong><br>
+          Turn on TikFinity’s WebSocket output so your computer can broadcast live events locally.
+          (Many setups use something like <code>ws://localhost:21213/</code> as the default.)
+        </li>
+
+        <li>
+          <strong style="color:var(--text)">Install Python (one time)</strong><br>
+          Download Python from <a href="https://www.python.org/downloads/" target="_blank" rel="noreferrer noopener">python.org</a> and install it.
+          On Windows, this enables the <code>py</code> command you’ll use below.
+        </li>
+
+        <li>
+          <strong style="color:var(--text)">Start the dashboard web server</strong><br>
+          In the folder where your dashboard files live, open a terminal and run:<br>
+          <code>py -m http.server 8000</code>
+        </li>
+
+        <li>
+          <strong style="color:var(--text)">Open the dashboard</strong><br>
+          Launch the dashboard page (opens in a new tab), then open Settings and enter your TikFinity WS URL and connect.
+          <div class="ctaRow" style="margin-top:12px;">
+            <a class="cta" href="/host/dashboard" target="_blank" rel="noreferrer noopener">Open the Dashboard</a>
+          </div>
+        </li>
+
+        <li>
+          <strong style="color:var(--text)">Stop the server when you’re done</strong><br>
+          In the terminal window, press <code>Ctrl + C</code>.
+        </li>
+      </ol>
+    </div>
+
+    <h2>Support & links</h2>
+    <div class="grid3">
+      <div class="card">
+        <h3>Donate</h3>
+        <p>
+          If this saves your sanity during Lives and you want to support development:
+          <a href="https://buymeacoffee.com/timadhd" target="_blank" rel="noreferrer noopener">Buy me a coffee</a>.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Follow</h3>
+        <p>
+          Follow for updates and walkthroughs:
+          <a href="https://www.tiktok.com/@tim.adhd" target="_blank" rel="noreferrer noopener">@tim.adhd on TikTok</a>.
+        </p>
+      </div>
+
+      <div class="card">
+        <h3>Open Dashboard</h3>
+        <p>
+          Ready to run it?
+          <a href="/host/dashboard" target="_blank" rel="noreferrer noopener">Launch the dashboard</a>.
+        </p>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<footer>
+  <div class="container">
+    Built by Tim •
+    <a href="/host/dashboard" target="_blank" rel="noreferrer noopener">Dashboard</a> •
+    <a href="https://buymeacoffee.com/timadhd" target="_blank" rel="noreferrer noopener">Donate</a> •
+    <a href="https://www.tiktok.com/@tim.adhd" target="_blank" rel="noreferrer noopener">TikTok</a>
+  </div>
+</footer>
+
+<!-- Lightbox Modal -->
+<div class="lightbox" id="lightbox" aria-hidden="true">
+  <div class="lightboxInner" role="dialog" aria-modal="true" aria-label="Expanded screenshot">
+    <div class="lightboxBar">
+      <div>Screenshot Preview</div>
+      <button class="lightboxClose" id="lightboxClose" type="button">Close ✕</button>
+    </div>
+    <div class="lightboxImgWrap" id="lightboxBackdrop">
+      <img class="lightboxImg" src="screenshot.png" alt="Expanded dashboard screenshot (click outside or press Esc to close)">
+    </div>
+  </div>
+</div>
+
+<script>
+  const previewBtn = document.getElementById("previewBtn");
+  const lightbox = document.getElementById("lightbox");
+  const lightboxClose = document.getElementById("lightboxClose");
+
+  function openLightbox() {
+    lightbox.classList.add("open");
+    lightbox.setAttribute("aria-hidden", "false");
+    document.body.style.overflow = "hidden";
+  }
+
+  function closeLightbox() {
+    lightbox.classList.remove("open");
+    lightbox.setAttribute("aria-hidden", "true");
+    document.body.style.overflow = "";
+  }
+
+  previewBtn.addEventListener("click", openLightbox);
+  lightboxClose.addEventListener("click", closeLightbox);
+
+  // Click outside closes
+  lightbox.addEventListener("click", (e) => {
+    if (e.target === lightbox) closeLightbox();
+  });
+
+  // Esc closes
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && lightbox.classList.contains("open")) closeLightbox();
+  });
+</script>
+
+</body>
+</html>

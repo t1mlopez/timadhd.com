@@ -1,0 +1,1 @@
+// feedWidget.js placeholder

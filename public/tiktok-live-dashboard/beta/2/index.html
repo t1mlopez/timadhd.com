@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TikTok Live Dashboard</title>
+
+  <!-- CSS modules -->
+  <link rel="stylesheet" href="css/theme.css" />
+  <link rel="stylesheet" href="css/base.css" />
+  <link rel="stylesheet" href="css/layout.css" />
+  <link rel="stylesheet" href="css/questions.css" />
+  <link rel="stylesheet" href="css/widgets.css" />
+  <link rel="stylesheet" href="css/modal.css" />
+  <link rel="stylesheet" href="css/utilities.css" />
+</head>
+<body>
+  <div class="page">
+    <header class="global-header">
+      <!-- Reserved overlay area (always visible) -->
+      <div class="overlay-box" id="overlay-box">
+        <div class="ov-author" id="ov-author"></div>
+        <div class="ov-text" id="ov-text"></div>
+      </div>
+      <!-- Controls to the right of the overlay box -->
+      <div class="controls">
+        <h1 class="title">Question Dashboard</h1>
+        <span id="badge-debug" class="badge debug" style="display:none;">DEBUG</span>
+        <button id="btn-settings" class="btn">⚙ Settings</button>
+        <button id="btn-refresh" class="btn">↻ Refresh</button>
+        <span id="questions-meta" class="status">Questions: Idle</span>
+        <span class="status">UI Ready</span>
+      </div>
+    </header>
+
+    <div class="layout">
+      <!-- LEFT: Question Dashboard (fixed width) -->
+      <div class="app" id="left-app">
+        <div class="questions-wrap"><ul class="questions" id="questions"></ul></div>
+        <div class="footer">
+          <div class="shortcuts">
+            <span class="kbd">↑/↓</span> Move <span class="kbd">Space/Enter</span> Toggle Select <span class="kbd">Esc</span> Clear
+          </div>
+          <div id="selection-info" class="status">No question selected</div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Widgets Stack (auto width) -->
+      <aside class="widgets" id="widgets">
+        <div class="widgets-stack" id="widgets-stack">
+          <div class="widgets-top">
+<section class="widget">
+<header>
+<span>Recent Gifts</span>
+<small class="status">Click to acknowledge</small>
+</header>
+<div class="widget-body"><div class="scrollbox"><ul id="recent-gifts" class="gift-list"></ul></div></div>
+</section>
+<section class="widget">
+<header>
+<span>Top Likers</span>
+<small class="status">Last 10</small>
+</header>
+<div class="widget-body"><ol id="likers-list" class="lb"></ol></div>
+            </section>
+          </div>
+
+          <section class="widget">
+            <header>
+              <span>Comments Stream</span>
+              <small id="comments-meta" class="status">Idle</small>
+            </header>
+            <div class="widget-body"><div class="scrollbox"><ul id="comments-log" class="debug-log"></ul></div></div>
+          </section>
+
+          <section class="widget">
+            <header>
+              <span>Overlay Preview</span>
+              <small id="overlay-meta" class="status">Preview only</small>
+            </header>
+            <div class="widget-body">
+              <div id="overlay-current" class="status">(no active selection)</div>
+              <div class="scrollbox"><ul id="overlay-log" class="debug-log"></ul></div>
+            </div>
+          </section>
+
+          <section class="widget" id="debug-widget" style="display:none;">
+            <header>
+              <span>Debug Questions</span>
+              <small id="debug-meta" class="status">Idle</small>
+            </header>
+            <div class="widget-body"><div class="scrollbox"><ul id="debug-log" class="debug-log"></ul></div></div>
+          </section>
+        </div>
+      </aside>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Settings Modal -->
+  <div id="backdrop" class="modal-backdrop" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal" role="document">
+      <div class="modal-header">
+        <div class="modal-title">Settings</div>
+        <button id="btn-close" class="btn ghost" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <div class="section-title">APIs & Overlay</div>
+          <div class="grid-3">
+            <div class="row"><label for="api-qws">Questions WS</label><input id="api-qws" type="text" placeholder="wss://prod.example.com/questions" /></div>
+            <div class="row"><label for="api-cws">Comments WS</label><input id="api-cws" type="text" placeholder="wss://prod.example.com/comments" /></div>
+            <div class="row"><label for="api-ows">Overlay WS</label><input id="api-ows" type="text" placeholder="wss://prod.example.com/overlay" /></div>
+            <div class="row"><label for="api-oroom">Overlay Room</label><input id="api-oroom" type="text" placeholder="overlay" /></div>
+            <div class="row"><label for="overlay-enable"><input id="overlay-enable" type="checkbox" style="margin-right:8px;">Enable Overlay Output</label></div>
+          </div>
+        </div>
+        <div>
+          <div class="section-title">WebSocket (Legacy/Alt)</div>
+          <div class="grid-3">
+            <div class="row"><label for="ws-url">Server URL</label><input id="ws-url" type="text" placeholder="ws://localhost:8080"></div>
+            <div class="row"><label for="ws-room">Room / Channel</label><input id="ws-room" type="text" placeholder="default"></div>
+            <div class="row"><label for="ws-token">Auth Token (optional)</label><input id="ws-token" type="password" placeholder="••••••••"></div>
+          </div>
+        </div>
+        <div>
+          <div class="section-title">Display</div>
+          <div class="grid-3">
+            <div class="row"><label for="dash-width">Dashboard Width (px)</label><input id="dash-width" type="text" placeholder="520" /></div>
+            <div class="row"><label for="feed-height">Feed Height (% of screen)</label><input id="feed-height" type="text" placeholder="78" /></div>
+            <div class="row"><label for="chat-height">Chat Height (px)</label><input id="chat-height" type="text" placeholder="320" /></div>
+            <div class="row"><label for="line-height">Line Height</label><select id="line-height"><option value="1.2">Compact</option><option value="1.5">Cozy</option><option value="1.8">Roomy</option></select></div>
+            <div class="row"><label for="font-size">Font Size</label><select id="font-size"><option value="13">13</option><option value="14">14</option><option value="16">16</option><option value="18">18</option></select></div>
+            <div class="row"><label for="overlay-width">Overlay Box Width (px)</label><input id="overlay-width" type="text" placeholder="420" /></div>
+            <div class="row"><label for="key-color">Chroma Key</label><select id="key-color"><option value="green">Green</option><option value="blue">Blue</option></select></div>
+            <div class="row"><label for="key-hex">Custom Key Hex (optional)</label><input id="key-hex" type="text" placeholder="#00ff00" /></div>
+          </div>
+        </div>
+        <div>
+          <div class="section-title">Colors (hex)</div>
+          <div class="grid-3">
+            <div class="row"><label for="c-username">Username</label><input id="c-username" type="text" value="#9aa7b4"></div>
+            <div class="row"><label for="c-comment">Comment</label><input id="c-comment" type="text" value="#e6eaf2"></div>
+            <div class="row"><label for="c-bg">Background</label><input id="c-bg" type="text" value="#0b0e13"></div>
+            <div class="row"><label for="c-selector">Selector (focus)</label><input id="c-selector" type="text" value="#7aa2ff"></div>
+            <div class="row"><label for="c-active">Active (selected)</label><input id="c-active" type="text" value="#ff4757"></div>
+            <div class="row"><label for="c-complete">Completed (unselect flash)</label><input id="c-complete" type="text" value="#32d583"></div>
+          </div>
+        </div>
+        <div>
+          <div class="section-title">Beta</div>
+          <div class="grid-3">
+            <div class="row"><label for="debug-beta"><input id="debug-beta" type="checkbox" style="margin-right:8px;">Simulate Questions</label></div>
+            <div class="row"><label for="debug-comments"><input id="debug-comments" type="checkbox" style="margin-right:8px;">Simulate Comments</label></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-copy" class="btn">Copy Link</button>
+        <button id="btn-save" class="btn primary">Save (Update URL)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JS modules -->
+  <script type="module" src="js/boot.js"></script>
+</body>
+</html>

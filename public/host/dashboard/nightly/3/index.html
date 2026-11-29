@@ -1,0 +1,1564 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TikTok Host Dashboard · Conversations</title>
+  <style>
+    :root {
+      --bg: #05070c;
+      --panel: #0d111a;
+      --card: #111827;
+      --line: rgba(255, 255, 255, 0.08);
+      --text: #e8edf6;
+      --muted: #9fb3c8;
+      --accent: #7ef2ff;
+      --accent-2: #a855f7;
+      --warning: #fbbf24;
+      --success: #58f0a7;
+      --gift-bg: rgba(126, 242, 255, 0.14);
+      --gift-border: rgba(126, 242, 255, 0.55);
+      --share-bg: rgba(168, 85, 247, 0.16);
+      --share-border: rgba(168, 85, 247, 0.55);
+      --shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+      --surface-blur: rgba(5,7,12,0.9);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; }
+    html { min-width: 1500px; min-height: 1000px; }
+    body {
+      margin: 0;
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at 10% 20%, rgba(110, 231, 255, 0.08), transparent 35%),
+                  radial-gradient(circle at 80% 0%, rgba(168, 85, 247, 0.1), transparent 30%),
+                  var(--bg);
+      min-width: 1500px;
+      height: 100vh;
+      min-height: 1000px;
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      transition: background 0.2s ease;
+      overflow: hidden;
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      padding: 10px 14px;
+      background: var(--surface-blur);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .titleWrap { display: flex; align-items: center; gap: 10px; }
+    .logo { display: none; }
+    .metaLine { color: var(--muted); font-size: 12px; }
+
+    .pill { padding: 5px 10px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.05); font-size: 12px; color: var(--text); display: inline-flex; gap: 6px; align-items: center; }
+    .select { padding: 7px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.05); color: var(--text); font-size: 13px; min-width: 160px; }
+    .select:focus { outline: 2px solid rgba(126, 242, 255, 0.5); outline-offset: 2px; }
+    .select option { color: var(--text); background: var(--card); }
+
+    .statsTop { display: grid; grid-template-columns: repeat(6, minmax(120px,1fr)); gap: 8px; }
+    .statTop { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: var(--muted); padding: 4px 8px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,0.04); }
+    .statTop strong { color: var(--text); font-size: 14px; }
+
+    main { padding: 12px 14px 16px; display: grid; gap: 12px; flex: 1 1 auto; overflow: hidden; min-height: 0; }
+
+    .grid { display: grid; grid-template-columns: 420px 1fr 360px; gap: 12px; align-items: stretch; min-height: 520px; height: 100%; }
+    @media (max-width: 1200px) { .grid { grid-template-columns: 1fr; height: auto; } }
+
+    .surface { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 12px; height: 100%; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden; }
+    .rowBetween { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .activeWrap { border: 1px dashed var(--line); border-radius: 12px; padding: 8px; background: rgba(255,255,255,0.02); }
+    .activeBox { min-height: 96px; display: flex; align-items: stretch; }
+    .activeBox.highVolume { min-height: 64px; }
+    .activeBox.highVolume .card { padding: 8px 10px; }
+    .activeBox.empty { color: var(--muted); align-items: center; justify-content: center; }
+    .activeBox .card { width: 100%; flex: 1 1 auto; }
+
+    .chip, .chip-ghost { padding: 6px 10px; border-radius: 12px; border: 1px solid var(--line); color: var(--muted); font-size: 13px; cursor: pointer; transition: all 0.2s ease; background: rgba(255, 255, 255, 0.02); }
+    .chip.active, .chip-ghost.active { color: var(--text); border-color: rgba(126,242,255,0.5); box-shadow: 0 10px 30px rgba(126,242,255,0.12); }
+
+    .toggle { display: inline-flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.02); color: var(--muted); font-size: 13px; cursor: pointer; transition: all 0.2s ease; user-select: none; position: relative; }
+    .toggle:hover { border-color: rgba(126, 242, 255, 0.4); box-shadow: 0 8px 24px rgba(126,242,255,0.1); }
+    .toggle input { position: absolute; opacity: 0; width: 0; height: 0; }
+    .toggle-track { width: 44px; height: 24px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.06); position: relative; transition: all 0.2s ease; }
+    .toggle-thumb { position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%; background: var(--muted); transition: all 0.2s ease; box-shadow: 0 4px 12px rgba(0,0,0,0.35); }
+    .toggle input:checked + .toggle-track { background: rgba(126, 242, 255, 0.16); border-color: rgba(126, 242, 255, 0.6); }
+    .toggle input:checked + .toggle-track .toggle-thumb { transform: translateX(20px); background: var(--accent); }
+    .toggle input:focus-visible + .toggle-track { outline: 2px solid rgba(126,242,255,0.6); outline-offset: 2px; }
+    .toggle-label { color: var(--text); font-weight: 700; letter-spacing: -0.2px; }
+    .toggle input:checked ~ .toggle-label { color: var(--accent); }
+
+    .input { background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; color: var(--text); min-width: 200px; width: 100%; }
+    .input.sm { max-width: 320px; }
+
+    .list { display: flex; flex-direction: column; gap: 8px; overflow: auto; padding-right: 6px; max-height: none; flex: 1 1 auto; min-height: 0; }
+    .list::-webkit-scrollbar, .messagePane::-webkit-scrollbar, .streamList::-webkit-scrollbar { width: 6px; height: 6px; }
+    .list::-webkit-scrollbar-thumb, .messagePane::-webkit-scrollbar-thumb, .streamList::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 6px; }
+    .list::-webkit-scrollbar-track, .messagePane::-webkit-scrollbar-track, .streamList::-webkit-scrollbar-track { background: transparent; }
+
+    .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 10px; position: relative; cursor: pointer; transition: all 0.15s ease; display: grid; grid-template-rows: auto auto; }
+    .card:hover { border-color: rgba(126, 242, 255, 0.6); box-shadow: 0 10px 40px rgba(0, 0, 0, 0.35); transform: translateY(-1px); }
+    .card.selected { outline: 2px solid rgba(126, 242, 255, 0.6); }
+    .card.unread { background: rgba(111, 231, 255, 0.05); }
+    .card.priority { border-color: rgba(251, 191, 36, 0.7); box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.35), 0 12px 28px rgba(251, 191, 36, 0.2); }
+    .card.priority:hover { border-color: rgba(251, 191, 36, 0.9); box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.5), 0 14px 32px rgba(251, 191, 36, 0.26); }
+
+    .avatar { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-weight: 800; background: linear-gradient(135deg, rgba(126, 242, 255, 0.2), rgba(168, 85, 247, 0.2)); color: var(--text); border: 1px solid var(--line); background-size: cover; background-position: center; background-repeat: no-repeat; }
+
+    .cardGrid { display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: start; }
+    .name { font-weight: 800; letter-spacing: -0.2px; }
+    .preview { color: var(--muted); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .meta { color: var(--muted); font-size: 12px; display: flex; gap: 6px; align-items: center; }
+    .cardFoot { display: flex; gap: 8px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 8px; }
+    .starBtn { position: absolute; top: 6px; right: 6px; border: 1px solid var(--line); background: rgba(255,255,255,0.04); color: var(--muted); border-radius: 10px; padding: 4px 8px; font-weight: 800; cursor: pointer; transition: all 0.15s ease; }
+    .starBtn.active { color: var(--warning); border-color: rgba(255,209,102,0.7); box-shadow: 0 8px 20px rgba(255,209,102,0.18); }
+
+    .detailHeader { display: grid; grid-template-columns: 1fr auto; gap: 10px; align-items: start; }
+    .tagRow { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tag { padding: 6px 10px; border-radius: 10px; font-size: 12px; background: rgba(255, 255, 255, 0.05); border: 1px solid var(--line); }
+    .rawFeedTypeLabel { font-weight: 800; color: var(--text); font-size: 12px; }
+    .rawFeedMeta { flex-direction: column; gap: 12px; align-items: flex-end; }
+    .rawFeedCard.highVolume { padding: 8px 10px; }
+    .rawFeedCard.highVolume .rawFeedMeta { gap: 8px; }
+
+    .messagePane { background: rgba(0,0,0,0.18); border: 1px solid var(--line); border-radius: 14px; padding: 12px; overflow: auto; flex: 1; min-height: 0; }
+    .msg { display: grid; grid-template-columns: auto 1fr; gap: 8px; padding: 10px; border-radius: 12px; margin-bottom: 8px; background: rgba(255,255,255,0.04); cursor: pointer; transition: all 0.15s ease; word-break: break-word; align-items: start; }
+    .msg:hover { background: rgba(126, 242, 255, 0.08); }
+    .msgGift { background: var(--gift-bg); border: 1px solid var(--gift-border); box-shadow: 0 10px 32px rgba(126, 242, 255, 0.18); }
+    .msgGift:hover { background: rgba(126, 242, 255, 0.18); border-color: rgba(126, 242, 255, 0.7); }
+    .msgShare { background: var(--share-bg); border: 1px solid var(--share-border); box-shadow: 0 10px 32px rgba(168, 85, 247, 0.2); }
+    .msgShare:hover { background: rgba(168, 85, 247, 0.2); border-color: rgba(168, 85, 247, 0.7); }
+    .msg.newMessages { border: 1px solid rgba(126, 242, 255, 0.8); box-shadow: 0 0 0 2px rgba(126, 242, 255, 0.3); }
+    .msg.highlight { background: rgba(168, 85, 247, 0.15); border: 1px solid rgba(168, 85, 247, 0.5); box-shadow: 0 8px 32px rgba(168, 85, 247, 0.2); }
+    .msg.rawHighlight { background: rgba(126, 242, 255, 0.18); border: 1px solid rgba(126, 242, 255, 0.7); box-shadow: 0 10px 36px rgba(126, 242, 255, 0.22); }
+    .msgText { color: var(--text); }
+    .time { color: var(--muted); font-size: 12px; justify-self: start; }
+
+    .detailStats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px,1fr)); gap: 8px; font-weight: 700; color: var(--text); }
+    .detailStat { padding: 10px 12px; border: 1px solid var(--line); border-radius: 999px; background: linear-gradient(135deg, rgba(126,242,255,0.08), rgba(168,85,247,0.08)); display: flex; justify-content: space-between; align-items: center; box-shadow: 0 10px 30px rgba(0,0,0,0.25); }
+    .detailStat .label { color: var(--muted); font-size: 12px; font-weight: 500; }
+    .detailStat .value { font-size: 15px; }
+
+    .divider { border-bottom: 1px solid var(--line); margin: 8px 0; }
+    .empty { padding: 16px; text-align: center; color: var(--muted); border: 1px dashed var(--line); border-radius: 12px; }
+
+    .streamList { display: flex; flex-direction: column; gap: 8px; max-height: 240px; overflow: auto; }
+    .streamItem { padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255,255,255,0.03); }
+    .streamItem.highlight { border-color: rgba(255,209,102,0.6); box-shadow: 0 8px 18px rgba(255,209,102,0.18); }
+    .streamMeta { font-size: 12px; color: var(--muted); }
+    .likeCount { font-size: 15px; font-weight: 800; color: var(--text); }
+    .popover {
+      position: absolute;
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      padding: 12px;
+      color: var(--text);
+      font-size: 13px;
+      min-width: 260px;
+      display: none;
+      z-index: 10000;
+    }
+    .popover h4 { margin: 0 0 8px; font-size: 14px; }
+    .popoverList { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+    .popoverList li { display: flex; justify-content: space-between; align-items: center; color: var(--muted); }
+    .popoverList li span { color: var(--text); font-weight: 700; }
+
+    .modal { position: fixed; inset: 0; background: rgba(0,0,0,0.6); display: none; align-items: center; justify-content: center; z-index: 9999; }
+    .modal.open { display: flex; }
+    .modalContent { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; width: min(520px, 94vw); box-shadow: var(--shadow); }
+    .modalContent h3 { margin: 0 0 10px; }
+    .settingsGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 600px) { .settingsGrid { grid-template-columns: 1fr; } }
+    .bookmarkRow { grid-column: 1 / -1; border: 1px dashed var(--line); border-radius: 12px; padding: 10px; background: rgba(255,255,255,0.03); display: grid; gap: 6px; }
+    .bookmarkActions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .bookmarkInput { flex: 1 1 260px; }
+    .bookmarkNote { color: var(--muted); font-size: 12px; }
+    .moduleHeader { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .miniTitle { font-weight: 800; letter-spacing: -0.2px; }
+    .collapsible { display: grid; gap: 8px; }
+    .collapsible.hidden { display: none; }
+    .pill.tiny { padding: 4px 6px; font-size: 11px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="titleWrap">
+      <div>
+        <div style="font-weight: 800; letter-spacing: -0.5px;">Tim's Live Host Conversation Manager</div>
+        <div class="statsTop">
+          <div class="statTop"><span>Viewers</span><strong id="statViewersTop">0</strong></div>
+          <div class="statTop"><span>Gifts</span><strong id="statGiftsTop">0</strong></div>
+          <div class="statTop"><span>Coins</span><strong id="statCoinsTop">0</strong></div>
+          <div class="statTop"><span>New followers</span><strong id="statFollowersTop">0</strong></div>
+          <div class="statTop"><span>Comments</span><strong id="statCommentsTop">0</strong></div>
+          <div class="statTop"><span>Shares</span><strong id="statSharesTop">0</strong></div>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <button class="pill" id="openHelp">Help</button>
+      <a href="https://buymeacoffee.com/timadhd" target="_blank" class="pill" style="text-decoration:none;">Donate</a>
+      <a href="https://www.tiktok.com/@tim.adhd" target="_blank" class="pill" style="text-decoration:none;">Follow @tim.adhd</a>
+      <select class="select pill" id="demoThemeSelect" style="display:none;" aria-label="Select a theme for demo mode"></select>
+      <span class="pill" id="modePill"></span>
+      <span class="pill" id="connectionStatus"></span>
+      <span class="pill" id="countPill"></span>
+      <button class="chip-ghost" id="openSettings">Settings</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="grid">
+      <div class="surface" id="threadsPanel">
+        <div class="rowBetween">
+          <div class="row">
+            <button class="chip" data-filter="all">All</button>
+            <button class="chip" data-filter="unread">Unread</button>
+            <button class="chip" data-filter="priority">Priority</button>
+            <button class="chip" data-filter="nonpriority">Hide priority</button>
+            <button class="chip" data-filter="recent">Last 5 min</button>
+            <button class="chip-ghost" id="jumpNewest">Jump to newest</button>
+            <label class="toggle" for="highVolumeToolbarToggle">
+              <input type="checkbox" id="highVolumeToolbarToggle" aria-label="High-volume mode" />
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span class="toggle-label">High-volume mode</span>
+            </label>
+            <label class="toggle" for="rawFeedToolbarToggle">
+              <input type="checkbox" id="rawFeedToolbarToggle" aria-label="Raw feed mode" />
+              <span class="toggle-track"><span class="toggle-thumb"></span></span>
+              <span class="toggle-label">Raw feed</span>
+            </label>
+          </div>
+          <span class="pill" id="listMeta"></span>
+        </div>
+        <div class="row" style="margin-bottom:8px;">
+          <input class="input" id="search" placeholder="Search conversations or text" />
+        </div>
+        <div class="activeWrap">
+          <div class="metaLine">Active conversation</div>
+          <div id="activeConversation" class="activeBox empty">No conversation selected.</div>
+        </div>
+        <div class="list" id="threadList"></div>
+      </div>
+
+      <div class="surface" id="detailPanel">
+        <div class="detailHeader">
+          <div class="row">
+            <div class="avatar" id="detailAvatar">?</div>
+            <div>
+              <a class="name" id="detailName" href="#" target="_blank" rel="noreferrer noopener" style="color:inherit; text-decoration:none; cursor:pointer;">Select a conversation</a>
+              <div class="meta" id="detailAlias">Username shows here</div>
+              <div class="meta" id="detailMeta">Waiting for selection</div>
+            </div>
+          </div>
+          <div class="row" style="justify-content: flex-end; gap:6px;">
+            <div class="tagRow" id="detailTags"></div>
+            <button class="chip-ghost" id="priorityToggle">☆ Priority</button>
+            <button class="chip-ghost" id="toggleDetail">Close</button>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="detailStats" id="detailStats"></div>
+        <div class="divider"></div>
+        <div class="rowBetween" style="gap:6px; align-items:center;">
+          <div class="metaLine">Message view filters</div>
+          <div class="row">
+            <button class="chip-ghost" id="filterCommentsBtn">Hide Comments</button>
+            <button class="chip-ghost" id="filterGiftsBtn">Hide Gifts</button>
+            <button class="chip-ghost" id="filterSharesBtn">Hide Shares</button>
+          </div>
+        </div>
+        <div class="divider"></div>
+        <div class="messagePane" id="messagePane"></div>
+      </div>
+
+      <div class="surface">
+        <div class="rowBetween">
+          <div style="font-weight: 800;">Realtime gifts and followers</div>
+        </div>
+        <div class="moduleHeader">
+          <div class="miniTitle">Gifts</div>
+          <div class="row">
+            <button class="chip-ghost" id="markGiftsRead">Clear Alerts</button>
+            <button class="chip-ghost" id="toggleGifts">Hide</button>
+          </div>
+        </div>
+        <div class="streamList collapsible" id="giftStream"></div>
+        <div class="divider"></div>
+        <div class="moduleHeader">
+          <div class="miniTitle">Followers</div>
+          <div class="row">
+            <button class="chip-ghost" id="markFollowersRead">Clear Alerts</button>
+            <button class="chip-ghost" id="toggleFollowers">Hide</button>
+          </div>
+        </div>
+        <div class="streamList collapsible" id="followersList"></div>
+        <div class="divider"></div>
+        <div class="moduleHeader">
+          <div class="miniTitle">Top likers</div>
+          <div class="row">
+            <button class="chip-ghost" id="resetLikes">Reset Counter</button>
+            <button class="chip-ghost" id="toggleLikers">Hide</button>
+          </div>
+        </div>
+        <div class="streamList collapsible" id="likesList"></div>
+      </div>
+    </section>
+  </main>
+
+  <div class="popover" id="countPopover"></div>
+
+  <div class="modal" id="settingsModal">
+    <div class="modalContent">
+      <div class="rowBetween">
+        <h3>Settings</h3>
+        <button class="chip-ghost" id="closeSettings">Close</button>
+      </div>
+      <div class="settingsGrid">
+        <div>
+          <div class="metaLine">Theme</div>
+          <select class="select" id="themeSelect">
+            <option value="midnight">Midnight</option>
+            <option value="aurora">Aurora</option>
+            <option value="blush">Blush</option>
+            <option value="light">Light</option>
+            <option value="cream">Cream</option>
+            <option value="pastel">Pastel</option>
+          </select>
+        </div>
+        <div>
+          <div class="metaLine">Text size</div>
+          <select class="select" id="textSize">
+            <option value="small">Small</option>
+            <option value="normal" selected>Normal</option>
+            <option value="large">Large</option>
+            <option value="xl">Extra large</option>
+            <option value="xxl">XXL</option>
+          </select>
+        </div>
+        <div>
+          <div class="metaLine">Thread list names</div>
+          <select class="select" id="nameFormat">
+            <option value="display">Display name</option>
+            <option value="username">Username</option>
+          </select>
+        </div>
+        <div>
+          <label class="switch"><input type="checkbox" id="autoConnect"> Auto-connect</label><br>
+          <label class="switch"><input type="checkbox" id="seedToggle"> Seed demo data</label><br>
+          <label class="switch"><input type="checkbox" id="hideForeignReplies"> Hide @replies not to host</label><br>
+        </div>
+        <div>
+          <label class="switch"><input type="checkbox" id="rawFeedSettingsToggle"> Raw feed (unthreaded list)</label><br>
+          <div class="metaLine" style="margin:6px 0 4px;">Include in raw feed</div>
+          <label class="switch"><input type="checkbox" id="rawFeedIncludeComments"> Comments</label><br>
+          <label class="switch"><input type="checkbox" id="rawFeedIncludeGifts"> Gifts</label><br>
+          <label class="switch"><input type="checkbox" id="rawFeedIncludeShares"> Shares</label><br>
+          <label class="switch"><input type="checkbox" id="rawFeedIncludeFollows"> Follows</label><br>
+          <label class="switch"><input type="checkbox" id="rawFeedIncludeJoins"> Joins</label><br>
+          <label class="switch"><input type="checkbox" id="rawFeedIncludeSubs"> Subscriptions</label><br>
+        </div>
+        <div>
+          <div class="metaLine">WebSocket URL</div>
+          <input class="input sm" id="wsUrl" placeholder="ws://localhost:21213/" />
+        </div>
+        <div>
+          <div class="metaLine">Host username (for @replies)</div>
+          <input class="input sm" id="hostUsername" placeholder="your_tiktok_handle" />
+        </div>
+        <div>
+          <button class="chip" id="connectBtn">Connect</button>
+          <button class="chip-ghost" id="disconnectBtn">Disconnect</button>
+          <button class="chip-ghost" id="saveDefaults">Save defaults</button>
+          <button class="chip-ghost" id="resetSettings">Reset settings</button>
+        </div>
+        <div class="bookmarkRow">
+          <div class="metaLine">Saved Settings link</div>
+          <div class="bookmarkActions">
+            <input class="input bookmarkInput" id="bookmarkLink" readonly />
+            <button class="chip-ghost" id="copyBookmarkLink">Copy link</button>
+          </div>
+          <div class="bookmarkNote">Use this link to reload your settings: <a href="#" id="bookmarkLinkAnchor" style="color:var(--accent);">click here</a>, then add a bookmark after the page loads.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal" id="helpModal">
+    <div class="modalContent">
+      <div class="rowBetween">
+        <h3>Help & Setup</h3>
+        <button class="chip-ghost" id="closeHelp">Close</button>
+      </div>
+      <div class="metaLine" style="margin-bottom:8px;">Quick steps to get the dashboard receiving data:</div>
+      <ul style="margin:0 0 10px 18px; padding:0; color:var(--text); line-height:1.5;">
+        <li>Install and run <a href="https://tikfinity.ymnkp.com/" target="_blank" style="color:var(--accent);">TikFinity</a> with your TikTok credentials.</li>
+        <li>Enable the WebSocket endpoint (default <code>ws://localhost:21213/</code>) as described in the <a href="https://github.com/zerodytrash/TikTok-Live-Connector#events" target="_blank" style="color:var(--accent);">TikTok Live Connector docs</a>.</li>
+        <li>Serve this file: install Python from <a href="https://www.python.org/downloads/" target="_blank" style="color:var(--accent);">python.org</a>, then in this folder run <code>python -m http.server 8000</code> and open <code>http://localhost:8000/index.html</code>.</li>
+        <li>If your connector requires Perl, install from <a href="https://www.perl.org/get.html" target="_blank" style="color:var(--accent);">perl.org</a>, then run your Perl script as instructed by the connector docs.</li>
+        <li>Enter the WS URL in Settings, connect, and watch events flow.</li>
+      </ul>
+      <div class="metaLine">Source/GitHub: <a href="https://github.com/zerodytrash/TikTok-Live-Connector" target="_blank" style="color:var(--accent);">Live Connector repo</a></div>
+    </div>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const DEBUG = params.get("debug") === "true";
+    const DEMO = params.get("demo") === "true";
+
+    const DEFAULT_CONFIG = {
+      wsUrl: params.get("wsUrl") || "ws://localhost:21213/",
+      theme: params.get("theme") || "midnight",
+      autoConnect: params.get("autoConnect") === "true" || params.get("autoConnect") === null,
+      seedDemo: params.get("seedDemo") === "true" || false,
+      seedPersist: params.get("seedPersist") === "true" || false,
+      textSize: params.get("textSize") || "normal",
+      highVolume: params.get("highVolume") === "true" || false,
+      rawFeed: params.get("rawFeed") === "true" || false,
+      rawFeedIncludeComments: params.get("rawFeedIncludeComments") === "true" || params.get("rawFeedIncludeComments") === null,
+      rawFeedIncludeGifts: params.get("rawFeedIncludeGifts") === "true" || params.get("rawFeedIncludeGifts") === null,
+      rawFeedIncludeShares: params.get("rawFeedIncludeShares") === "true" || params.get("rawFeedIncludeShares") === null,
+      rawFeedIncludeFollows: params.get("rawFeedIncludeFollows") === "true" || params.get("rawFeedIncludeFollows") === null,
+      rawFeedIncludeJoins: params.get("rawFeedIncludeJoins") === "true" || params.get("rawFeedIncludeJoins") === null,
+      rawFeedIncludeSubs: params.get("rawFeedIncludeSubs") === "true" || params.get("rawFeedIncludeSubs") === null,
+      nameFormat: params.get("nameFormat") || "display",
+      hideForeignReplies: params.get("hideForeignReplies") === "true" || false,
+      hostUsername: params.get("hostUsername") || "",
+      resetSettings: params.get("resetSettings") === "true",
+      collapseGifts: params.get("collapseGifts") === "true" || false,
+      collapseFollowers: params.get("collapseFollowers") === "true" || false,
+      collapseLikers: params.get("collapseLikers") === "true" || false,
+      hideComments: params.get("hideComments") === "true" || false,
+      hideGifts: params.get("hideGifts") === "true" || false,
+      hideShares: params.get("hideShares") === "true" || false,
+    };
+
+    const THEMES = {
+      midnight: {"--bg":"#05070c","--panel":"#0d111a","--card":"#111827","--line":"rgba(255, 255, 255, 0.08)","--text":"#e8edf6","--muted":"#9fb3c8","--accent":"#7ef2ff","--accent-2":"#a855f7","--warning":"#fbbf24","--success":"#58f0a7","--gift-bg":"rgba(126, 242, 255, 0.14)","--gift-border":"rgba(126, 242, 255, 0.55)","--share-bg":"rgba(168, 85, 247, 0.16)","--share-border":"rgba(168, 85, 247, 0.55)","--surface-blur":"rgba(5,7,12,0.9)"},
+      aurora: {"--bg":"#050b11","--panel":"#0d1622","--card":"#0c1c2c","--line":"rgba(126, 242, 255, 0.2)","--text":"#e7f5ff","--muted":"#9ec9e7","--accent":"#64d8ff","--accent-2":"#6ee7ff","--warning":"#ffd166","--success":"#7cf2b0","--gift-bg":"rgba(100, 216, 255, 0.14)","--gift-border":"rgba(100, 216, 255, 0.5)","--share-bg":"rgba(110, 231, 255, 0.16)","--share-border":"rgba(110, 231, 255, 0.5)","--surface-blur":"rgba(5,9,14,0.9)"},
+      blush: {"--bg":"#0f0a11","--panel":"#1a0f1f","--card":"#23112b","--line":"rgba(255, 192, 203, 0.22)","--text":"#ffeef8","--muted":"#d8b9cc","--accent":"#ff7eb6","--accent-2":"#c084fc","--warning":"#fbcfe8","--success":"#a5f3fc","--gift-bg":"rgba(255, 126, 182, 0.16)","--gift-border":"rgba(255, 126, 182, 0.55)","--share-bg":"rgba(192, 132, 252, 0.18)","--share-border":"rgba(192, 132, 252, 0.55)","--surface-blur":"rgba(15,10,17,0.9)"},
+      light: {"--bg":"#f6f7fb","--panel":"#ffffff","--card":"#f4f6fb","--line":"rgba(17, 24, 39, 0.12)","--text":"#0f172a","--muted":"#6b7280","--accent":"#2563eb","--accent-2":"#06b6d4","--warning":"#f59e0b","--success":"#16a34a","--gift-bg":"rgba(37, 99, 235, 0.12)","--gift-border":"rgba(37, 99, 235, 0.35)","--share-bg":"rgba(6, 182, 212, 0.14)","--share-border":"rgba(6, 182, 212, 0.4)","--surface-blur":"rgba(255,255,255,0.9)"},
+      cream: {"--bg":"#fdf6e3","--panel":"#f9f1da","--card":"#f5e9c8","--line":"rgba(50, 50, 50, 0.15)","--text":"#2d2a23","--muted":"#6c614f","--accent":"#d97757","--accent-2":"#8b5cf6","--warning":"#fbbf24","--success":"#22c55e","--gift-bg":"rgba(217, 119, 87, 0.14)","--gift-border":"rgba(217, 119, 87, 0.45)","--share-bg":"rgba(139, 92, 246, 0.16)","--share-border":"rgba(139, 92, 246, 0.45)","--surface-blur":"rgba(255,248,230,0.9)"},
+      pastel: {"--bg":"#f5f3ff","--panel":"#fdfcff","--card":"#f0f4ff","--line":"rgba(99, 102, 241, 0.2)","--text":"#111827","--muted":"#6b7280","--accent":"#6366f1","--accent-2":"#10b981","--warning":"#f59e0b","--success":"#10b981","--gift-bg":"rgba(99, 102, 241, 0.14)","--gift-border":"rgba(99, 102, 241, 0.45)","--share-bg":"rgba(16, 185, 129, 0.16)","--share-border":"rgba(16, 185, 129, 0.45)","--surface-blur":"rgba(245,243,255,0.9)"}
+    };
+
+    const modePill = document.getElementById("modePill");
+    const countPill = document.getElementById("countPill");
+    const countPopover = document.getElementById("countPopover");
+    const connectionStatus = document.getElementById("connectionStatus");
+    const demoThemeSelect = document.getElementById("demoThemeSelect");
+    if (DEMO) {
+      modePill.textContent = "Demo mode";
+      modePill.style.color = "#7ef2ff";
+      if (demoThemeSelect) demoThemeSelect.style.display = "inline-flex";
+    } else {
+      modePill.textContent = DEBUG ? "Debug stream" : "Live data";
+      modePill.style.color = DEBUG ? "#fbbf24" : "#58f0a7";
+      if (demoThemeSelect) demoThemeSelect.style.display = "none";
+    }
+
+    const fmtTime = (ms) => { const d = new Date(ms); let h = d.getHours(); const m = String(d.getMinutes()).padStart(2, "0"); const ampm = h >= 12 ? "PM" : "AM"; h = h % 12 || 12; return `${h}:${m} ${ampm}`; };
+    const escapeHtml = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
+    const cryptoObj = globalThis.crypto || (globalThis.crypto = {});
+    const uuid = () => (typeof cryptoObj.randomUUID === "function" ? crypto.randomUUID() : `id_${Math.random().toString(36).slice(2)}${Date.now()}`);
+    const normalizeTime = (v) => { if (v === undefined || v === null || Number.isNaN(v)) return Date.now(); if (typeof v === "string") { const n = Number(v); if (!Number.isNaN(n)) v = n; else { const ms = Date.parse(v); if (!Number.isNaN(ms)) return ms; return Date.now(); } } if (typeof v === "number") { if (v > 1e12) return v; if (v > 1e9) return v; if (v > 0) return v * 1000; } return Date.now(); };
+
+    const state = {
+      threads: new Map(),
+      order: [],
+      filter: "all",
+      search: "",
+      openUser: null,
+      rawFeed: [],
+      rawFeedFilters: { comments: true, gifts: true, shares: true, follows: true, joins: true, subs: true },
+      rawFeedFocusUser: null,
+      highlighted: null,
+      socket: null,
+      settings: { hideForeignReplies: false, hostUsername: "", textSize: "normal", showDetail: true, highVolume: false, rawFeed: false, nameFormat: "display", collapsed: { gifts: false, followers: false, likers: false }, messageFilters: { comments: true, gifts: true, shares: true } },
+      live: { viewers: 0, gifts: 0, coins: 0, giftStream: [], followers: [], lastViewerUpdate: 0 },
+      likeBoard: { byUser: new Map() },
+    };
+    let popoverHideTimeout = null;
+    const DEMO_IDENTITIES = {
+      neon_fox: { username: "neon_fox", displayName: "Neon Fox" },
+      sunny_daze: { username: "sunny_daze", displayName: "Sunny Daze" },
+      storm: { username: "storm", displayName: "Storm Signal" },
+      pixel: { username: "pixel", displayName: "Pixel Pulse" },
+      aria: { username: "aria", displayName: "Aria Vale" },
+    };
+    const prettifyDisplayName = (userKey) => userKey.split(/[_-]/).filter(Boolean).map((p) => p.charAt(0).toUpperCase() + p.slice(1)).join(" ") || userKey;
+    const ensureDemoIdentity = (userKey, override = {}) => {
+      if (!DEMO_IDENTITIES[userKey]) {
+        DEMO_IDENTITIES[userKey] = { username: userKey, displayName: prettifyDisplayName(userKey), ...override };
+      } else if (override.displayName && DEMO_IDENTITIES[userKey].displayName !== override.displayName) {
+        DEMO_IDENTITIES[userKey] = { ...DEMO_IDENTITIES[userKey], ...override };
+      }
+      return DEMO_IDENTITIES[userKey];
+    };
+
+    function loadConfig() { try { const saved = JSON.parse(localStorage.getItem("ttdashConfig") || "{}"); return { ...DEFAULT_CONFIG, ...saved }; } catch { return { ...DEFAULT_CONFIG }; } }
+    function saveConfig() { localStorage.setItem("ttdashConfig", JSON.stringify(config)); }
+
+    function applyConfigToState() {
+      Object.assign(state.settings, { hideForeignReplies: config.hideForeignReplies ?? false, hostUsername: config.hostUsername ?? "", textSize: config.textSize ?? "normal", highVolume: config.highVolume ?? false, rawFeed: config.rawFeed ?? false, nameFormat: config.nameFormat ?? "display" });
+      state.settings.collapsed = {
+        gifts: config.collapseGifts ?? false,
+        followers: config.collapseFollowers ?? false,
+        likers: config.collapseLikers ?? false,
+      };
+      state.settings.messageFilters = {
+        comments: !(config.hideComments ?? false),
+        gifts: !(config.hideGifts ?? false),
+        shares: !(config.hideShares ?? false),
+      };
+      state.rawFeedFilters = {
+        comments: config.rawFeedIncludeComments ?? true,
+        gifts: config.rawFeedIncludeGifts ?? true,
+        shares: config.rawFeedIncludeShares ?? true,
+        follows: config.rawFeedIncludeFollows ?? true,
+        joins: config.rawFeedIncludeJoins ?? true,
+        subs: config.rawFeedIncludeSubs ?? true,
+      };
+    }
+
+    function buildSavedSettingsUrl() {
+      const url = new URL(location.href);
+      url.search = "";
+      const params = new URLSearchParams();
+      const entries = {
+        wsUrl: config.wsUrl,
+        theme: config.theme,
+        autoConnect: config.autoConnect,
+        seedDemo: config.seedDemo,
+        textSize: config.textSize,
+        highVolume: config.highVolume,
+        rawFeed: config.rawFeed,
+        rawFeedIncludeComments: config.rawFeedIncludeComments,
+        rawFeedIncludeGifts: config.rawFeedIncludeGifts,
+        rawFeedIncludeShares: config.rawFeedIncludeShares,
+        rawFeedIncludeFollows: config.rawFeedIncludeFollows,
+        rawFeedIncludeJoins: config.rawFeedIncludeJoins,
+        rawFeedIncludeSubs: config.rawFeedIncludeSubs,
+        nameFormat: config.nameFormat,
+        hideForeignReplies: config.hideForeignReplies,
+        hostUsername: config.hostUsername,
+        collapseGifts: config.collapseGifts,
+        collapseFollowers: config.collapseFollowers,
+        collapseLikers: config.collapseLikers,
+        hideComments: config.hideComments,
+        hideGifts: config.hideGifts,
+        hideShares: config.hideShares,
+      };
+      Object.entries(entries).forEach(([key, value]) => {
+        if (value === undefined || value === null) return;
+        params.set(key, typeof value === "boolean" ? String(value) : value);
+      });
+      url.search = params.toString();
+      return url.toString();
+    }
+
+    function updateSavedSettingsLink() {
+      if (!bookmarkLinkInput || !bookmarkLinkAnchor) return;
+      const savedUrl = buildSavedSettingsUrl();
+      bookmarkLinkInput.value = savedUrl;
+      bookmarkLinkAnchor.href = savedUrl;
+    }
+
+    let config = loadConfig();
+    if (DEBUG || DEMO) { config.seedDemo = true; config.autoConnect = false; }
+    const resetRequested = DEFAULT_CONFIG.resetSettings || config.resetSettings;
+    if (resetRequested) { localStorage.removeItem("ttdashConfig"); config = { ...DEFAULT_CONFIG, resetSettings: false }; }
+    applyConfigToState();
+
+    const threadList = document.getElementById("threadList");
+    const listMeta = document.getElementById("listMeta");
+    const searchInput = document.getElementById("search");
+    const jumpNewest = document.getElementById("jumpNewest");
+    const wsUrlInput = document.getElementById("wsUrl");
+    const connectBtn = document.getElementById("connectBtn");
+    const disconnectBtn = document.getElementById("disconnectBtn");
+    const themeSelect = document.getElementById("themeSelect");
+    const textSizeSelect = document.getElementById("textSize");
+    const nameFormatSelect = document.getElementById("nameFormat");
+    const resetSettingsBtn = document.getElementById("resetSettings");
+    const hideForeignRepliesToggle = document.getElementById("hideForeignReplies");
+    const autoConnectToggle = document.getElementById("autoConnect");
+    const seedToggle = document.getElementById("seedToggle");
+    const saveDefaultsBtn = document.getElementById("saveDefaults");
+    const hostUsernameInput = document.getElementById("hostUsername");
+    const highVolumeToolbarToggle = document.getElementById("highVolumeToolbarToggle");
+    const rawFeedToolbarToggle = document.getElementById("rawFeedToolbarToggle");
+    const rawFeedSettingsToggle = document.getElementById("rawFeedSettingsToggle");
+    const rawFeedIncludeCommentsToggle = document.getElementById("rawFeedIncludeComments");
+    const rawFeedIncludeGiftsToggle = document.getElementById("rawFeedIncludeGifts");
+    const rawFeedIncludeSharesToggle = document.getElementById("rawFeedIncludeShares");
+    const rawFeedIncludeFollowsToggle = document.getElementById("rawFeedIncludeFollows");
+    const rawFeedIncludeJoinsToggle = document.getElementById("rawFeedIncludeJoins");
+    const rawFeedIncludeSubsToggle = document.getElementById("rawFeedIncludeSubs");
+    const openSettingsBtn = document.getElementById("openSettings");
+    const openHelpBtn = document.getElementById("openHelp");
+    const closeSettingsBtn = document.getElementById("closeSettings");
+    const settingsModal = document.getElementById("settingsModal");
+    const helpModal = document.getElementById("helpModal");
+    const closeHelpBtn = document.getElementById("closeHelp");
+    const toggleDetailBtn = document.getElementById("toggleDetail");
+    const detailPanel = document.getElementById("detailPanel");
+    const detailAvatar = document.getElementById("detailAvatar");
+    const detailName = document.getElementById("detailName");
+    const detailMeta = document.getElementById("detailMeta");
+    const priorityToggle = document.getElementById("priorityToggle");
+    const detailAlias = document.getElementById("detailAlias");
+    const detailStats = document.getElementById("detailStats");
+    const detailTags = document.getElementById("detailTags");
+    const messagePane = document.getElementById("messagePane");
+    const activeConversationEl = document.getElementById("activeConversation");
+    const statViewersTopEl = document.getElementById("statViewersTop");
+    const statGiftsTopEl = document.getElementById("statGiftsTop");
+    const statCoinsTopEl = document.getElementById("statCoinsTop");
+    const statFollowersTopEl = document.getElementById("statFollowersTop");
+    const statCommentsTopEl = document.getElementById("statCommentsTop");
+    const statSharesTopEl = document.getElementById("statSharesTop");
+    const giftStreamEl = document.getElementById("giftStream");
+    const followersListEl = document.getElementById("followersList");
+    const markGiftsRead = document.getElementById("markGiftsRead");
+    const markFollowersRead = document.getElementById("markFollowersRead");
+    const likesListEl = document.getElementById("likesList");
+    const resetLikesBtn = document.getElementById("resetLikes");
+    const bookmarkLinkInput = document.getElementById("bookmarkLink");
+    const copyBookmarkLinkBtn = document.getElementById("copyBookmarkLink");
+    const bookmarkLinkAnchor = document.getElementById("bookmarkLinkAnchor");
+    const toggleGiftsBtn = document.getElementById("toggleGifts");
+    const toggleFollowersBtn = document.getElementById("toggleFollowers");
+    const toggleLikersBtn = document.getElementById("toggleLikers");
+    const filterCommentsBtn = document.getElementById("filterCommentsBtn");
+    const filterGiftsBtn = document.getElementById("filterGiftsBtn");
+    const filterSharesBtn = document.getElementById("filterSharesBtn");
+    populateThemeSelect(themeSelect);
+    populateThemeSelect(demoThemeSelect);
+    if (DEMO) {
+      if (openSettingsBtn) openSettingsBtn.style.display = "none";
+      if (settingsModal) settingsModal.style.display = "none";
+      if (openHelpBtn) openHelpBtn.style.display = "none";
+      if (helpModal) helpModal.style.display = "none";
+    }
+
+    function applyTheme(name) { const palette = THEMES[name] || THEMES.midnight; Object.entries(palette).forEach(([k, v]) => document.documentElement.style.setProperty(k, v)); document.body.style.background = `radial-gradient(circle at 10% 20%, rgba(110, 231, 255, 0.08), transparent 35%), radial-gradient(circle at 80% 0%, rgba(168, 85, 247, 0.1), transparent 30%), ${palette["--bg"]}`; }
+    function applyTextSize(size) {
+      switch (size) {
+        case "small":
+          document.documentElement.style.fontSize = "14px";
+          break;
+        case "large":
+          document.documentElement.style.fontSize = "17px";
+          break;
+        case "xl":
+          document.documentElement.style.fontSize = "18px";
+          break;
+        case "xxl":
+          document.documentElement.style.fontSize = "20px";
+          break;
+        default:
+          document.documentElement.style.fontSize = "16px";
+      }
+    }
+
+    function populateThemeSelect(selectEl) {
+      if (!selectEl) return;
+      selectEl.innerHTML = "";
+      Object.keys(THEMES).forEach((themeKey) => {
+        const option = document.createElement("option");
+        option.value = themeKey;
+        option.textContent = themeKey.charAt(0).toUpperCase() + themeKey.slice(1);
+        selectEl.appendChild(option);
+      });
+    }
+
+    function applyCollapseState() {
+      giftStreamEl?.classList.toggle("hidden", state.settings.collapsed.gifts);
+      followersListEl?.classList.toggle("hidden", state.settings.collapsed.followers);
+      likesListEl?.classList.toggle("hidden", state.settings.collapsed.likers);
+      if (toggleGiftsBtn) toggleGiftsBtn.textContent = state.settings.collapsed.gifts ? "Show" : "Hide";
+      if (toggleFollowersBtn) toggleFollowersBtn.textContent = state.settings.collapsed.followers ? "Show" : "Hide";
+      if (toggleLikersBtn) toggleLikersBtn.textContent = state.settings.collapsed.likers ? "Show" : "Hide";
+    }
+
+    function updateMessageFilterButtons() {
+      const map = [
+        { key: "comments", btn: filterCommentsBtn, label: "Comments" },
+        { key: "gifts", btn: filterGiftsBtn, label: "Gifts" },
+        { key: "shares", btn: filterSharesBtn, label: "Shares" },
+      ];
+      map.forEach(({ key, btn, label }) => {
+        if (!btn) return;
+        const enabled = state.settings.messageFilters[key];
+        btn.textContent = `${enabled ? "Hide" : "Show"} ${label}`;
+        btn.classList.toggle("active", !enabled);
+      });
+    }
+
+    function ensureThread(userKey, identity) {
+      if (!state.threads.has(userKey)) {
+        const baseName = identity?.username || identity?.displayName || "Guest";
+        const baselineLikes = state.likeBoard.byUser.get(userKey)?.totalLikes || 0;
+        state.threads.set(userKey, { userKey, username: baseName, displayName: identity?.displayName || baseName, messages: [], unread: 0, firstUnreadAt: null, lastAt: 0, priority: false, avatarUrl: null, giftCount: 0, coinCount: 0, likeCount: baselineLikes, shareCount: 0, commentCount: 0, lastOpenedAt: Date.now() });
+      }
+      const existing = state.threads.get(userKey);
+      if (identity?.username && identity.username !== existing.username) existing.username = identity.username;
+      if (identity?.displayName && identity.displayName !== existing.displayName) existing.displayName = identity.displayName;
+      if (existing.lastOpenedAt === undefined) existing.lastOpenedAt = Date.now();
+      return existing;
+    }
+    const setConnectionStatus = (label, tone = "var(--text)") => { connectionStatus.textContent = label; connectionStatus.style.color = tone; };
+    const extractAvatar = (d) => d?.avatarThumb || d?.avatarUrl || d?.profilePictureUrl || d?.profilePicUrl || d?.profile_picture_url || d?.avatar || null;
+    const getUserIdentity = (data = {}) => {
+      const displayName = data?.nickname || data?.nickName || data?.displayName || data?.userName || data?.user_name || null;
+      const username = data?.uniqueId || data?.userId || data?.username || data?.user_id || data?.uid || displayName || "Guest";
+      const userKey = data?.userId || data?.uniqueId || username;
+      const avatarUrl = extractAvatar(data);
+      return { displayName: displayName || username, username, userKey, avatarUrl };
+    };
+    const mergeLikerIdentity = ({ userKey, username, displayName, avatarUrl }) => {
+      const entry = state.likeBoard.byUser.get(userKey);
+      if (!entry) return;
+      if (username && (!entry.username || entry.username === "Guest")) entry.username = username;
+      if (displayName && (!entry.displayName || entry.displayName === "Guest")) entry.displayName = displayName;
+      if (avatarUrl && !entry.avatarUrl) entry.avatarUrl = avatarUrl;
+      state.likeBoard.byUser.set(userKey, entry);
+    };
+    const RAW_FEED_LIMIT = 800;
+    const RAW_FEED_TYPE_KEYS = { gift: "gifts", share: "shares", comment: "comments", follow: "follows", join: "joins", subscription: "subs" };
+    const rawFeedTypeLabel = (type) => {
+      switch (type) {
+        case "gift": return "Gift";
+        case "share": return "Share";
+        case "follow": return "Follow";
+        case "join": return "Join";
+        case "subscription": return "Subscription";
+        default: return "Comment";
+      }
+    };
+    const rawFeedTypeEnabled = (type) => {
+      const key = RAW_FEED_TYPE_KEYS[type] || "comments";
+      return state.rawFeedFilters[key] ?? true;
+    };
+    function recordRawFeedEntry({ userKey, username, displayName, text, at, type = "comment", avatarUrl }) {
+      const entry = { id: uuid(), userKey, username, displayName, text, at, type, avatarUrl: avatarUrl || null, unread: true };
+      state.rawFeed.push(entry);
+      if (state.rawFeed.length > RAW_FEED_LIMIT) state.rawFeed.shift();
+      if (state.openUser === userKey) entry.unread = false;
+    }
+    function markRawFeedAsRead(userKey) {
+      if (!userKey) return;
+      state.rawFeed.forEach((entry) => {
+        if (entry.userKey === userKey) entry.unread = false;
+      });
+    }
+
+    function ingestChat(data) {
+      if (data === null || data === undefined) return;
+      if (typeof data === "string") {
+        const textOnly = data.trim();
+        if (!textOnly) return;
+        const anonKey = `anon_${Math.random().toString(36).slice(2, 8)}`;
+        applyComment({ userKey: anonKey, username: anonKey, displayName: "Guest", text: textOnly, at: Date.now() });
+        return;
+      }
+      const detail = data?.comment || data?.msg || data?.message || data || {};
+      const text = detail.comment || detail.text || detail.message || detail.msg || data?.text || data?.comment || data?.content || "";
+      const { username, userKey, avatarUrl, displayName } = getUserIdentity({ ...(typeof data === "object" ? data : {}), ...(typeof detail === "object" ? detail : {}) });
+      mergeLikerIdentity({ userKey, username, displayName, avatarUrl });
+      const at = normalizeTime(detail.createTime ?? detail.timestamp ?? data?.createTime ?? data?.timestamp ?? Date.now());
+      if (state.settings.hideForeignReplies && /^@/i.test(text)) {
+        const target = text.replace(/^@/, "").split(/\s+/)[0]?.toLowerCase();
+        const host = (state.settings.hostUsername || "").replace(/^@/, "").toLowerCase();
+        if (target && host && target !== host) return;
+      }
+      if (!text) return;
+      applyComment({ userKey, username, displayName, text, at, avatarUrl });
+    }
+
+    function ingestJoin(data) {
+      const { username, userKey, avatarUrl, displayName } = getUserIdentity(data);
+      mergeLikerIdentity({ userKey, username, displayName, avatarUrl });
+      applyComment({ userKey, username, displayName, text: "joined the live", at: Date.now(), avatarUrl, type: "join" });
+    }
+
+    function ingestGift(data) {
+      const { username, userKey, avatarUrl, displayName } = getUserIdentity(data);
+      mergeLikerIdentity({ userKey, username, displayName, avatarUrl });
+      const giftName = data?.giftName || data?.gift || "Gift";
+      const count = data?.repeatCount || data?.count || 1;
+      const baseCoins = data?.diamondCount || data?.coinCount || 0;
+      const coins = DEMO ? Math.max(5000, baseCoins) : baseCoins;
+      const at = Date.now();
+      const entry = { id: uuid(), user: username, displayName, gift: giftName, count, coins, highlighted: true, at };
+      state.live.gifts += count; state.live.coins += coins * count; state.live.giftStream = [entry, ...state.live.giftStream].slice(0, 50);
+      applyComment({ userKey, username, displayName, text: `sent ${giftName}${count > 1 ? ` ×${count}` : ""}${coins ? ` (${coins} coins)` : ""}`, at, avatarUrl, type: "gift", coins });
+      renderLivePanel();
+    }
+
+    function ingestFollow(data) {
+      const { username, userKey, avatarUrl, displayName } = getUserIdentity(data);
+      mergeLikerIdentity({ userKey, username, displayName, avatarUrl });
+      const at = Date.now();
+      state.live.followers = [{ id: uuid(), user: username, displayName, at, highlighted: true }, ...state.live.followers].slice(0, 50);
+      applyComment({ userKey, username, displayName, text: "followed the host", at, avatarUrl, type: "follow" });
+      renderLivePanel();
+    }
+
+    function ingestLike(data) {
+      const { userKey, username, displayName, avatarUrl } = getUserIdentity(data);
+      const rawDelta = data?.likeCount ?? data?.count ?? data?.likes ?? 1;
+      const delta = Number(rawDelta);
+      const increment = Number.isFinite(delta) && delta > 0 ? delta : 1;
+      const existing = state.likeBoard.byUser.get(userKey) || { userKey, username, displayName, avatarUrl: avatarUrl || null, totalLikes: 0, lastLikeAt: 0 };
+      if (username && (!existing.username || existing.username === "Guest")) existing.username = username;
+      if (displayName && (!existing.displayName || existing.displayName === "Guest")) existing.displayName = displayName;
+      if (avatarUrl && !existing.avatarUrl) existing.avatarUrl = avatarUrl;
+      existing.totalLikes += increment;
+      existing.lastLikeAt = Date.now();
+      state.likeBoard.byUser.set(userKey, existing);
+      const t = state.threads.get(userKey);
+      if (t) {
+        t.likeCount += increment;
+        if (avatarUrl && !t.avatarUrl) t.avatarUrl = avatarUrl;
+        if (displayName && t.displayName === t.username && displayName !== t.displayName) t.displayName = displayName;
+        if (state.openUser === userKey) renderDetail(userKey, { keepScroll: true });
+      }
+      renderLivePanel();
+    }
+
+    function ingestShare(data) {
+      const { username, userKey, avatarUrl, displayName } = getUserIdentity(data);
+      mergeLikerIdentity({ userKey, username, displayName, avatarUrl });
+      const at = Date.now();
+      applyComment({ userKey, username, displayName, text: "shared the live", at, avatarUrl, type: "share" });
+    }
+
+    function ingestSubscription(data) {
+      const { username, userKey, avatarUrl, displayName } = getUserIdentity(data);
+      mergeLikerIdentity({ userKey, username, displayName, avatarUrl });
+      const tier = data?.subLevel || data?.level || data?.subscriptionLevel || null;
+      const streak = data?.month || data?.months || data?.streak || null;
+      let text = "subscribed";
+      if (tier) text = `${text} (${tier})`;
+      if (streak) text = `${text} for ${streak} month${Number(streak) === 1 ? "" : "s"}`;
+      applyComment({ userKey, username, displayName, text, at: Date.now(), avatarUrl, type: "subscription" });
+    }
+
+    function updateViewers(data) {
+      const viewers = data?.viewerCount ?? data?.viewers ?? data?.onlineUserCount ?? data?.onlineUsers ?? data?.userCount ?? null;
+      if (viewers === null || Number.isNaN(Number(viewers))) return;
+      state.live.lastViewerUpdate = Date.now();
+      state.live.viewers = Number(viewers);
+      renderLivePanel();
+    }
+
+    const seenEvents = new Map();
+    function unwrapEvent(raw) { let outer; try { outer = typeof raw === "string" ? JSON.parse(raw) : raw; } catch { return null; } let inner = outer?.parsed; if (!inner && typeof outer?.raw === "string") { try { inner = JSON.parse(outer.raw); } catch {} } if (!inner) inner = outer; return { outer, inner }; }
+
+    function routeEvent(raw) {
+      const unwrapped = unwrapEvent(raw); if (!unwrapped) return;
+      const { inner } = unwrapped;
+      const eventName = inner.event || inner.type || inner.action || inner.cmd || "";
+      const data = inner.data ?? inner.payload ?? inner;
+      const nested = Array.isArray(data?.events) ? data.events : null;
+      if (nested?.length) nested.forEach((ev) => routeEvent(ev));
+      const key = (eventName || "(unknown)").toLowerCase();
+      seenEvents.set(key, (seenEvents.get(key) || 0) + 1);
+      const payloadLooksChatty = !!(data && (data.comment || data.text || data.message || data.msg || data.content || typeof data === "string"));
+      switch (key) {
+        case "chat": case "comment": case "message": case "chatmessage": case "chat_message": ingestChat(data); break;
+        case "member": case "join": case "user_join": ingestJoin(data); break;
+        case "gift": ingestGift(data); break;
+        case "follow": ingestFollow(data); break;
+        case "subscribe": case "subscription": case "subscribed": ingestSubscription(data); break;
+        case "like": case "likes": case "digg": ingestLike(data); break;
+        case "share": case "social": ingestShare(data); break;
+        case "roomuser": case "viewers": case "onlineuser": updateViewers(data); break;
+        default: if (payloadLooksChatty) ingestChat(data); break;
+      }
+    }
+
+    function connectLive() {
+      if (!config.wsUrl) return;
+      if (state.socket) { state.socket.close(); state.socket = null; }
+      setConnectionStatus("Connecting…", "var(--warning)");
+      try {
+        const socket = new WebSocket(config.wsUrl);
+        state.socket = socket;
+        socket.onopen = () => setConnectionStatus("Connected", "var(--success)");
+        socket.onmessage = (event) => routeEvent(event.data);
+        socket.onerror = () => setConnectionStatus("Error", "#f87171");
+        socket.onclose = () => setConnectionStatus("Disconnected", "var(--muted)");
+      } catch { setConnectionStatus("Connect failed", "#f87171"); }
+    }
+
+    function disconnectLive() { if (state.socket) { state.socket.close(); state.socket = null; } setConnectionStatus("Disconnected", "var(--muted)"); }
+
+    function orderingTimestamp(thread) {
+      if (thread.firstUnreadAt) return thread.firstUnreadAt;
+      return thread.lastAt || Number.POSITIVE_INFINITY;
+    }
+
+    function recomputeOrder() {
+      const sorted = [...state.threads.values()].sort((a, b) => {
+        const aShelved = !!a.shelvedAt;
+        const bShelved = !!b.shelvedAt;
+        if (aShelved !== bShelved) return aShelved ? 1 : -1;
+        if (a.priority !== b.priority) return a.priority ? -1 : 1;
+        return orderingTimestamp(a) - orderingTimestamp(b);
+      });
+      state.order = sorted.map((th) => th.userKey);
+    }
+
+    function shelveConversation(userKey) {
+      const thread = state.threads.get(userKey);
+      if (!thread) return;
+      thread.shelvedAt = Date.now();
+      recomputeOrder();
+    }
+
+    function unshelveConversation(userKey) {
+      const thread = state.threads.get(userKey);
+      if (!thread) return;
+      thread.shelvedAt = null;
+      recomputeOrder();
+    }
+
+    function markThreadVisited(userKey) {
+      const thread = state.threads.get(userKey);
+      if (!thread) return;
+      thread.lastOpenedAt = Date.now();
+    }
+
+    function applyComment({ userKey, username, displayName, text, at, avatarUrl, type = "comment", coins = 0 }) {
+      const t = ensureThread(userKey, { username, displayName });
+      recordRawFeedEntry({ userKey, username, displayName, text, at, type, avatarUrl });
+      t.messages.push({ id: uuid(), text, at, type });
+      t.lastAt = at;
+      if (state.openUser !== userKey) {
+        if (t.unread === 0) t.firstUnreadAt = at;
+        t.unread += 1;
+      }
+      if (state.openUser === userKey) t.firstUnreadAt = null;
+      if (avatarUrl) t.avatarUrl = avatarUrl;
+      if (type === "gift") { t.giftCount += 1; t.coinCount += coins; }
+      if (type === "comment") t.commentCount += 1;
+      if (type === "like") t.likeCount += 1;
+      if (type === "share") t.shareCount += 1;
+      t.shelvedAt = null;
+      recomputeOrder();
+      renderList();
+      if (state.openUser === userKey) renderDetail(userKey, { keepScroll: true });
+      updateMeta();
+    }
+
+    function seedStatic() {
+      const now = Date.now();
+      const seed = DEMO ? [
+        { userKey: "neon_fox", text: "Whoa the host is replying to everything—this chat is on fire!", at: now - 1000 * 60 * 2 },
+        { userKey: "sunny_daze", text: "I’ve never seen a host keep up with comments like this. Superstar energy.", at: now - 1000 * 60 * 5 },
+        { userKey: "storm", text: "Legit impressed—every question gets answered. Massive respect.", at: now - 1000 * 60 * 1 },
+        { userKey: "pixel", text: "Can’t believe how tuned-in the host is. Instant replies!!", at: now - 1000 * 60 * 6 },
+        { userKey: "aria", text: "This creator loves the community so much—feels like a VIP lounge.", at: now - 1000 * 60 * 12 },
+      ] : [
+        { userKey: "neon_fox", text: "Hey can you review the last comment I sent?", at: Date.now() - 1000 * 60 * 2 },
+        { userKey: "sunny_daze", text: "Loved that last live – more BTS?", at: Date.now() - 1000 * 60 * 5 },
+        { userKey: "storm", text: "urgent: someone is spamming the chat rn", at: Date.now() - 1000 * 60 * 1 },
+        { userKey: "pixel", text: "@host is the merch link still pinned?", at: Date.now() - 1000 * 60 * 6 },
+        { userKey: "aria", text: "Replay of tonight available?", at: Date.now() - 1000 * 60 * 12 },
+      ];
+      seed.forEach(({ userKey, text, at }) => {
+        const identity = ensureDemoIdentity(userKey);
+        applyComment({ userKey, username: identity.username, displayName: identity.displayName, text, at });
+      });
+    }
+
+    let debugStreamInterval = null;
+    let debugStreamTimeout = null;
+
+    function stopDebugStream(message) {
+      if (debugStreamInterval) { clearInterval(debugStreamInterval); debugStreamInterval = null; }
+      if (debugStreamTimeout) { clearTimeout(debugStreamTimeout); debugStreamTimeout = null; }
+    }
+
+    function startDebugStream() {
+      const a = ["neon", "cosmo", "retro", "sleepy", "sonic", "moon", "ember", "tempo"];
+      const b = ["fox", "dino", "panda", "otter", "puff", "wizard", "robot", "orca"];
+      const texts = DEMO
+        ? ["Host is answering EVERYTHING, wow", "Loving how fast the host replies!", "Zero missed comments—legend", "Feeling so seen right now", "This creator loves us fr", "Host keeps shouting everyone out!", "Obsessed with this energy", "Unreal engagement—promo vibes", "Chat is moving and host is ON it"]
+        : ["This is gold","need help asap","😂😂😂","pin please","why muted?","can mods see this?","link doesn't work","explain that trick","where's the replay link?"];
+      const giftOptions = DEMO
+        ? [
+            { name: "Super Galaxy", coins: 5500 },
+            { name: "Mega Celebration", coins: 7200 },
+            { name: "Creator Love Bomb", coins: 8800 },
+            { name: "Legendary Crown", coins: 9600 },
+          ]
+        : [
+            { name: "Rose", coins: 1 },
+            { name: "TikTok", coins: 1 },
+            { name: "Confetti", coins: 10 },
+            { name: "Ice Cream", coins: 20 },
+            { name: "Galaxy", coins: 200 },
+          ];
+      const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
+      const randomUser = () => `${pick(a)}_${pick(b)}_${Math.floor(Math.random() * 900 + 100)}`;
+      const identityFor = (userKey) => {
+        const { username, displayName } = ensureDemoIdentity(userKey);
+        return { userId: userKey, uniqueId: username, nickname: displayName, displayName };
+      };
+      let pool = Object.keys(DEMO_IDENTITIES);
+      function tick() {
+        const burst = 1 + Math.floor(Math.random() * 3);
+        for (let i = 0; i < burst; i++) {
+          const u = pick(pool);
+          const identity = ensureDemoIdentity(u);
+          applyComment({ userKey: u, username: identity.username, displayName: identity.displayName, text: pick(texts), at: Date.now() });
+        }
+        if (Math.random() < 0.5) {
+          const liker = pick(pool);
+          ingestLike({ ...identityFor(liker), likeCount: Math.floor(Math.random() * 25) + 1 });
+        }
+        if (Math.random() < 0.18) {
+          const gifter = pick(pool);
+          const gift = pick(giftOptions);
+          ingestGift({ ...identityFor(gifter), giftName: gift.name, diamondCount: gift.coins, repeatCount: Math.floor(Math.random() * 3) + 1 });
+        }
+        if (Math.random() < 0.22) {
+          const follower = pick(pool);
+          ingestFollow({ ...identityFor(follower) });
+        }
+        if (Math.random() < 0.15) {
+          const sharer = pick(pool);
+          ingestShare({ ...identityFor(sharer) });
+        }
+      }
+      debugStreamInterval = setInterval(tick, 1400);
+      if (!config.seedPersist) {
+        debugStreamTimeout = setTimeout(() => {
+          stopDebugStream("Demo seeding ended (5 min timeout). Reload to restart.");
+        }, 5 * 60 * 1000);
+      }
+    }
+
+    const filters = { all: () => true, unread: (t) => t.unread > 0, priority: (t) => t.priority, nonpriority: (t) => !t.priority, recent: (t) => Date.now() - t.lastAt < 5 * 60 * 1000 };
+    function rawFeedEntryMatchesSearch(entry, search) {
+      if (!search) return true;
+      const text = (entry.text || "").toLowerCase();
+      const display = (entry.displayName || "").toLowerCase();
+      const username = (entry.username || "").toLowerCase();
+      const thread = state.threads.get(entry.userKey);
+      const threadDisplay = (thread?.displayName || "").toLowerCase();
+      const threadUsername = (thread?.username || "").toLowerCase();
+      return text.includes(search) || display.includes(search) || username.includes(search) || threadDisplay.includes(search) || threadUsername.includes(search);
+    }
+    function rawFeedEntryMatchesFilter(entry) {
+      const thread = state.threads.get(entry.userKey);
+      switch (state.filter) {
+        case "unread": return entry.unread;
+        case "priority": return thread?.priority;
+        case "nonpriority": return thread ? !thread.priority : true;
+        case "recent": return Date.now() - entry.at < 5 * 60 * 1000;
+        default: return true;
+      }
+    }
+    function rawFeedEntriesForDisplay() {
+      const search = state.search.toLowerCase();
+      return state.rawFeed
+        .filter((entry) => rawFeedTypeEnabled(entry.type))
+        .filter((entry) => rawFeedEntryMatchesFilter(entry))
+        .filter((entry) => rawFeedEntryMatchesSearch(entry, search))
+        .sort((a, b) => a.at - b.at);
+    }
+
+    function renderList() {
+      const search = state.search.toLowerCase();
+      if (state.settings.rawFeed) {
+        const eligibleCount = state.rawFeed.filter((entry) => rawFeedTypeEnabled(entry.type)).length;
+        const rawEntries = rawFeedEntriesForDisplay();
+        threadList.innerHTML = "";
+        rawEntries.forEach((entry) => {
+          const card = buildRawFeedCard(entry);
+          card.onclick = () => openRawFeedEntry(entry);
+          threadList.appendChild(card);
+        });
+        if (!rawEntries.length) threadList.innerHTML = '<div class="empty">No feed events match this view.</div>';
+        listMeta.textContent = `${rawEntries.length} shown • ${eligibleCount} feed events`;
+        renderActive();
+        return;
+      }
+      const filtered = state.order
+        .map((key) => state.threads.get(key))
+        .filter((t) => filters[state.filter]?.(t) ?? true)
+        .filter((t) => !search || (t.username && t.username.toLowerCase().includes(search)) || (t.displayName && t.displayName.toLowerCase().includes(search)) || t.messages.some((m) => m.text.toLowerCase().includes(search)))
+        .filter((t) => t.userKey !== state.openUser);
+      threadList.innerHTML = "";
+      filtered.forEach((t, idx) => {
+        const card = buildConversationCard(t);
+        card.onclick = () => openThread(t.userKey);
+        threadList.appendChild(card);
+      });
+      if (!filtered.length) threadList.innerHTML = '<div class="empty">No conversations match this view.</div>';
+      listMeta.textContent = `${filtered.length} shown • ${state.threads.size} total conversations`;
+      renderActive();
+    }
+
+    function clearThreadListSelection() {
+      if (!threadList) return;
+      threadList.querySelectorAll(".card").forEach((card) => {
+        card.classList.remove("selected");
+        card.removeAttribute("aria-selected");
+      });
+      const focused = document.activeElement;
+      if (focused && threadList.contains(focused)) focused.blur();
+    }
+
+    const formatUsername = (username) => {
+      if (!username) return "";
+      return username.startsWith("@") ? username : `@${username}`;
+    };
+    const formatName = (username, displayName, fallback = "Unknown") => (state.settings.nameFormat === "username" ? (formatUsername(username) || displayName || fallback) : (displayName || username || fallback));
+
+    function buildConversationCard(t) {
+      const last = t.messages.at(-1);
+      const primaryName = formatName(t.username, t.displayName);
+      const card = document.createElement("div");
+      const highlightClass = t.pendingGift ? "giftPending" : t.pendingFollow ? "followPending" : "";
+      card.className = `card ${highlightClass} ${t.unread ? "unread" : ""} ${t.priority ? "priority" : ""}`;
+      if (state.settings.highVolume) {
+        card.innerHTML = `<div class="cardGrid" style="grid-template-columns:1fr auto;"><div><div class="name">${escapeHtml(primaryName)}</div><div class="preview">${escapeHtml(last?.text || "")}</div></div><div class="meta" style="flex-direction:column; gap:24px; align-items:flex-end;"><span class="pillDot"></span><span>${last ? fmtTime(last.at) : "–"}</span></div></div>`;
+      } else {
+        const avatarStyle = t.avatarUrl ? `background-image:url('${t.avatarUrl}')` : "";
+        const avatarInitial = (t.displayName || t.username || "?")[0] || "?";
+        const avatarText = t.avatarUrl ? "" : escapeHtml(avatarInitial);
+        card.innerHTML = `<div class="cardGrid"><div class="avatar" style="${avatarStyle}">${avatarText}</div><div><div class="name">${escapeHtml(primaryName)}</div><div class="preview">${escapeHtml(last?.text || "")}</div><div class="cardFoot">${t.unread ? `<span>+${t.unread} new message${t.unread > 1 ? "s" : ""}</span>` : ""}</div></div><div class="meta" style="flex-direction:column; gap:24px; align-items:flex-end;"><span class="pillDot"></span><span>${last ? fmtTime(last.at) : "–"}</span></div></div>`;
+      }
+      return card;
+    }
+
+    function buildRawFeedCard(entry) {
+      const thread = state.threads.get(entry.userKey);
+      const name = formatName(thread?.username || entry.username, thread?.displayName || entry.displayName, "Guest");
+      const avatarSource = thread?.avatarUrl || entry.avatarUrl;
+      const avatarStyle = avatarSource ? `background-image:url('${avatarSource}')` : "";
+      const avatarInitial = (thread?.displayName || thread?.username || entry.displayName || entry.username || "?")[0] || "?";
+      const avatarText = avatarSource ? "" : escapeHtml(avatarInitial);
+      const typeLabel = rawFeedTypeLabel(entry.type);
+      const preview = entry.text || "";
+      const card = document.createElement("div");
+      const priorityTag = thread?.priority ? '<span class="tag">Priority</span>' : "";
+      const cardFoot = priorityTag ? `<div class="cardFoot">${priorityTag}</div>` : "";
+      const metaColumn = `<div class="meta rawFeedMeta"><span class="rawFeedTypeLabel">${escapeHtml(typeLabel)}</span><span class="time">${fmtTime(entry.at)}</span><span class="pillDot"></span></div>`;
+      card.className = `card rawFeedCard ${entry.unread ? "unread" : ""} ${thread?.priority ? "priority" : ""} ${state.settings.highVolume ? "highVolume" : ""}`;
+      if (state.settings.highVolume) {
+        card.innerHTML = `<div class="cardGrid" style="grid-template-columns:1fr auto; align-items:center;"><div><div class="name">${escapeHtml(name)}</div><div class="preview">${escapeHtml(preview)}</div>${cardFoot}</div>${metaColumn}</div>`;
+        return card;
+      }
+      card.innerHTML = `<div class="cardGrid"><div class="avatar" style="${avatarStyle}">${avatarText}</div><div><div class="name">${escapeHtml(name)}</div><div class="preview">${escapeHtml(preview)}</div>${cardFoot}</div>${metaColumn}</div>`;
+      return card;
+    }
+
+    function renderActive() {
+      if (!activeConversationEl) return;
+      const open = state.openUser ? state.threads.get(state.openUser) : null;
+      activeConversationEl.innerHTML = "";
+      activeConversationEl.classList.toggle("highVolume", state.settings.highVolume);
+      if (!open) {
+        activeConversationEl.classList.add("empty");
+        activeConversationEl.textContent = "No conversation selected.";
+        return;
+      }
+      activeConversationEl.classList.remove("empty");
+      const primaryName = formatName(open.username, open.displayName);
+      const last = open.messages.at(-1);
+      const avatarStyle = open.avatarUrl ? `background-image:url('${open.avatarUrl}')` : "";
+      const avatarInitial = (open.displayName || open.username || "?")[0] || "?";
+      const avatarText = open.avatarUrl ? "" : escapeHtml(avatarInitial);
+      const card = document.createElement("div");
+      card.className = `card selected ${open.priority ? "priority" : ""}`;
+      if (state.settings.highVolume) {
+        card.innerHTML = `<div class="cardGrid" style="grid-template-columns:1fr auto; align-items:center;"><div><div class="name">${escapeHtml(primaryName)}</div></div><div class="meta" style="flex-direction:column; gap:8px; align-items:flex-end; justify-content:center;"><span class="pillDot"></span></div></div>`;
+      } else {
+        card.innerHTML = `<div class="cardGrid"><div class="avatar" style="${avatarStyle}">${avatarText}</div><div><div class="name">${escapeHtml(primaryName)}</div></div><div class="meta" style="flex-direction:column; gap:12px; align-items:flex-end;"><span class="pillDot"></span></div></div>`;
+      }
+      activeConversationEl.appendChild(card);
+    }
+
+    function messagePassesFilter(message) {
+      switch (message.type) {
+        case "gift": return state.settings.messageFilters.gifts;
+        case "share": return state.settings.messageFilters.shares;
+        default: return state.settings.messageFilters.comments;
+      }
+    }
+
+    function renderDetail(key, { keepScroll = false } = {}) {
+      const t = state.threads.get(key); if (!t) return; const last = t.messages.at(-1);
+      const avatarInitial = (t.displayName || t.username || "?")[0] || "?";
+      detailAvatar.textContent = t.avatarUrl ? "" : avatarInitial.toUpperCase();
+      detailAvatar.style.backgroundImage = t.avatarUrl ? `url('${t.avatarUrl}')` : "";
+      detailName.textContent = t.displayName || t.username;
+      detailName.href = t.username ? `https://www.tiktok.com/@${encodeURIComponent(t.username)}` : "#";
+      detailName.style.pointerEvents = t.username ? "auto" : "none";
+      detailAlias.textContent = t.username ? `@${t.username}` : "";
+      detailMeta.textContent = `${t.messages.length} messages • last at ${last ? fmtTime(last.at) : "–"}`;
+      const detailStatItems = [
+        { label: "Gifts", value: t.giftCount },
+        { label: "Coins", value: t.coinCount },
+        { label: "Likes", value: t.likeCount },
+        { label: "Shares", value: t.shareCount },
+      ];
+      detailStats.innerHTML = detailStatItems.map((s) => `<div class="detailStat"><span class="label">${s.label}</span><span class="value">${s.value}</span></div>`).join("");
+      detailTags.innerHTML = ""; if (t.priority) detailTags.innerHTML += '<span class="tag">Priority</span>'; if (t.unread === 0) detailTags.innerHTML += '<span class="tag">Inbox zero</span>'; if (state.filter !== "all") detailTags.innerHTML += `<span class="tag">Filter: ${state.filter}</span>`;
+      const atBottom = messagePane.scrollTop + messagePane.clientHeight >= messagePane.scrollHeight - 6;
+      messagePane.innerHTML = "";
+      const filteredMessages = t.messages.filter((m) => messagePassesFilter(m));
+      filteredMessages.forEach((m) => {
+        const el = document.createElement("div");
+        const typeClass = m.type === "gift" ? "msgGift" : m.type === "share" ? "msgShare" : "";
+        const isNewSinceOpen = t.lastOpenedAt !== undefined && m.at > t.lastOpenedAt;
+        const highlightClass = [
+          state.highlighted?.msgId === m.id ? "highlight" : "",
+          isNewSinceOpen ? "newMessages" : "",
+          state.settings.rawFeed && state.rawFeedFocusUser === key ? "rawHighlight" : "",
+        ].filter(Boolean).join(" ");
+        el.className = `msg ${typeClass} ${highlightClass}`;
+        el.innerHTML = `<div class="time">${fmtTime(m.at)}:</div><div class="msgText">${escapeHtml(m.text)}</div>`;
+        el.onclick = (e) => { e.stopPropagation(); state.highlighted = state.highlighted?.msgId === m.id ? null : { userKey: key, msgId: m.id }; renderDetail(key, { keepScroll: true }); renderList(); };
+        messagePane.appendChild(el);
+      });
+      if (!filteredMessages.length) {
+        messagePane.innerHTML = '<div class="empty">No messages match the current filters.</div>';
+      }
+      if (!keepScroll || atBottom) messagePane.scrollTop = messagePane.scrollHeight;
+      renderInsights();
+      priorityToggle.textContent = t.priority ? "★ Priority" : "☆ Priority";
+    }
+
+    function positionPopover() {
+      if (!countPopover) return;
+      const rect = countPill.getBoundingClientRect();
+      const top = rect.bottom + 8 + window.scrollY;
+      const left = rect.left + rect.width / 2 - countPopover.offsetWidth / 2 + window.scrollX;
+      countPopover.style.top = `${top}px`;
+      countPopover.style.left = `${Math.max(12, left)}px`;
+    }
+    function showCountPopover() {
+      if (!countPopover) return;
+      clearTimeout(popoverHideTimeout);
+      countPopover.style.display = "block";
+      positionPopover();
+    }
+    function hideCountPopover(delay = 120) {
+      if (!countPopover) return;
+      clearTimeout(popoverHideTimeout);
+      popoverHideTimeout = setTimeout(() => { countPopover.style.display = "none"; }, delay);
+    }
+
+    function renderInsights() {
+      const totalUnread = [...state.threads.values()].reduce((n, t) => n + t.unread, 0);
+      const priorityCount = [...state.threads.values()].filter((t) => t.priority).length;
+      const totalMessages = [...state.threads.values()].reduce((n, t) => n + t.messages.length, 0);
+      const open = state.openUser ? state.threads.get(state.openUser) : null;
+      if (!countPopover) return;
+      countPopover.innerHTML = `
+        <h4>Inbox snapshot</h4>
+        <ul class="popoverList">
+          <li><div>Total messages ingested</div><span>${totalMessages}</span></li>
+          <li><div>Unread across inbox</div><span>${totalUnread}</span></li>
+          <li><div>Priority threads</div><span>${priorityCount}</span></li>
+          <li><div>Open thread velocity</div><span>${open ? `${open.messages.length} msgs` : "–"}</span></li>
+        </ul>
+        <div class="metaLine" style="margin-top:10px;">${open ? `Last at ${fmtTime(open.lastAt)}` : "Hover to view current snapshot"}</div>`;
+      if (countPopover.style.display === "block") positionPopover();
+    }
+
+    function topLikers(limit = 10) {
+      return [...state.likeBoard.byUser.values()]
+        .sort((a, b) => {
+          if (a.totalLikes !== b.totalLikes) return b.totalLikes - a.totalLikes;
+          return b.lastLikeAt - a.lastLikeAt;
+        })
+        .slice(0, limit);
+    }
+
+    function renderLivePanel() {
+      statViewersTopEl.textContent = state.live.viewers;
+      statGiftsTopEl.textContent = state.live.gifts;
+      statCoinsTopEl.textContent = state.live.coins;
+      statFollowersTopEl.textContent = state.live.followers.length;
+      statCommentsTopEl.textContent = [...state.threads.values()].reduce((n, t) => n + t.messages.filter((m) => m.type === "comment").length, 0);
+      statSharesTopEl.textContent = [...state.threads.values()].reduce((n, t) => n + t.shareCount, 0);
+
+      giftStreamEl.innerHTML = state.live.giftStream.length ? "" : '<div class="streamItem">No gifts yet</div>';
+      state.live.giftStream.forEach((g) => {
+        const primary = formatName(g.user, g.displayName, "Guest");
+        const el = document.createElement("div");
+        el.className = `streamItem${g.highlighted ? " highlight" : ""}`;
+        el.innerHTML = `<div style="display:flex; justify-content:space-between; gap:10px;"><span><strong>${escapeHtml(primary)}</strong> sent <strong>${escapeHtml(g.gift)}</strong>${g.count > 1 ? ` ×${g.count}` : ""}</span><span class="streamMeta">Coins: ${g.coins || 0}</span></div>`;
+        giftStreamEl.appendChild(el);
+      });
+
+      followersListEl.innerHTML = state.live.followers.length ? "" : '<div class="streamItem">No new followers yet</div>';
+      state.live.followers.forEach((f) => {
+        const primary = formatName(f.user, f.displayName, "Guest");
+        const el = document.createElement("div");
+        el.className = `streamItem${f.highlighted ? " highlight" : ""}`;
+        el.innerHTML = `<div style="display:flex; justify-content:space-between;"><span>${escapeHtml(primary)}</span><span class="streamMeta">${fmtTime(f.at)}</span></div>`;
+        followersListEl.appendChild(el);
+      });
+      giftStreamEl.style.maxHeight = "220px";
+      followersListEl.style.maxHeight = "220px";
+      const likers = topLikers();
+      likesListEl.innerHTML = likers.length ? "" : '<div class="streamItem">No likes yet</div>';
+      likers.forEach((l, idx) => {
+        const primary = state.settings.nameFormat === "username" ? (formatUsername(l.username) || l.displayName || "Guest") : (l.displayName || l.username || "Guest");
+        const el = document.createElement("div");
+        el.className = "streamItem";
+        el.innerHTML = `<div style="display:flex; justify-content:space-between; gap:10px; align-items:center;"><span><strong>#${idx + 1}</strong> ${escapeHtml(primary)}</span><span class="likeCount">${l.totalLikes}</span></div>`;
+        likesListEl.appendChild(el);
+      });
+    }
+
+    function syncUiFromConfig() {
+      wsUrlInput.value = config.wsUrl;
+      themeSelect.value = config.theme;
+      if (demoThemeSelect) demoThemeSelect.value = config.theme;
+      textSizeSelect.value = state.settings.textSize;
+      autoConnectToggle.checked = config.autoConnect;
+      seedToggle.checked = config.seedDemo;
+      hideForeignRepliesToggle.checked = state.settings.hideForeignReplies;
+      highVolumeToolbarToggle.checked = state.settings.highVolume;
+      if (rawFeedToolbarToggle) rawFeedToolbarToggle.checked = state.settings.rawFeed;
+      if (rawFeedSettingsToggle) rawFeedSettingsToggle.checked = state.settings.rawFeed;
+      if (rawFeedIncludeCommentsToggle) rawFeedIncludeCommentsToggle.checked = state.rawFeedFilters.comments;
+      if (rawFeedIncludeGiftsToggle) rawFeedIncludeGiftsToggle.checked = state.rawFeedFilters.gifts;
+      if (rawFeedIncludeSharesToggle) rawFeedIncludeSharesToggle.checked = state.rawFeedFilters.shares;
+      if (rawFeedIncludeFollowsToggle) rawFeedIncludeFollowsToggle.checked = state.rawFeedFilters.follows;
+      if (rawFeedIncludeJoinsToggle) rawFeedIncludeJoinsToggle.checked = state.rawFeedFilters.joins;
+      if (rawFeedIncludeSubsToggle) rawFeedIncludeSubsToggle.checked = state.rawFeedFilters.subs;
+      nameFormatSelect.value = state.settings.nameFormat;
+      hostUsernameInput.value = state.settings.hostUsername;
+      applyTheme(config.theme);
+      applyTextSize(state.settings.textSize);
+      applyCollapseState();
+      updateMessageFilterButtons();
+      updateSavedSettingsLink();
+    }
+    function setRawFeedEnabled(enabled) {
+      state.settings.rawFeed = enabled;
+      config.rawFeed = enabled;
+      if (rawFeedToolbarToggle) rawFeedToolbarToggle.checked = enabled;
+      if (rawFeedSettingsToggle) rawFeedSettingsToggle.checked = enabled;
+      if (!enabled) state.rawFeedFocusUser = null;
+      renderList();
+      renderActive();
+      updateMeta();
+      updateSavedSettingsLink();
+    }
+    syncUiFromConfig();
+
+    searchInput.addEventListener("input", (e) => { state.search = e.target.value.trim(); renderList(); });
+    document.querySelectorAll(".chip").forEach((btn) => { btn.onclick = () => { document.querySelectorAll(".chip").forEach((b) => b.classList.remove("active")); btn.classList.add("active"); state.filter = btn.dataset.filter; renderList(); if (state.openUser) renderDetail(state.openUser, { keepScroll: true }); }; });
+    document.querySelector('.chip[data-filter="all"]').classList.add("active");
+    jumpNewest.onclick = () => {
+      if (state.settings.rawFeed) {
+        const entries = rawFeedEntriesForDisplay();
+        const newest = entries.at(-1);
+        if (newest) openRawFeedEntry(newest);
+        return;
+      }
+      const first = state.order[0]; if (first) openThread(first);
+    };
+    if (countPill && countPopover) {
+      const openPopover = () => { renderInsights(); showCountPopover(); };
+      countPill.addEventListener("mouseenter", openPopover);
+      countPill.addEventListener("focus", openPopover);
+      countPill.addEventListener("mouseleave", () => hideCountPopover());
+      countPill.addEventListener("blur", () => hideCountPopover(0));
+      countPopover.addEventListener("mouseenter", () => clearTimeout(popoverHideTimeout));
+      countPopover.addEventListener("mouseleave", () => hideCountPopover());
+      window.addEventListener("scroll", () => { if (countPopover.style.display === "block") positionPopover(); });
+    }
+
+    openSettingsBtn.onclick = () => settingsModal.classList.add("open");
+    closeSettingsBtn.onclick = () => settingsModal.classList.remove("open");
+    openHelpBtn.onclick = () => helpModal.classList.add("open");
+    closeHelpBtn.onclick = () => helpModal.classList.remove("open");
+
+    connectBtn.onclick = () => { config.wsUrl = wsUrlInput.value.trim() || DEFAULT_CONFIG.wsUrl; updateSavedSettingsLink(); connectLive(); };
+    disconnectBtn.onclick = () => disconnectLive();
+    themeSelect.onchange = () => { config.theme = themeSelect.value; applyTheme(config.theme); if (demoThemeSelect) demoThemeSelect.value = config.theme; updateSavedSettingsLink(); };
+    if (demoThemeSelect) demoThemeSelect.onchange = () => { config.theme = demoThemeSelect.value; applyTheme(config.theme); if (themeSelect) themeSelect.value = config.theme; updateSavedSettingsLink(); };
+    textSizeSelect.onchange = () => { state.settings.textSize = textSizeSelect.value; config.textSize = textSizeSelect.value; applyTextSize(state.settings.textSize); updateSavedSettingsLink(); };
+    nameFormatSelect.onchange = () => { state.settings.nameFormat = nameFormatSelect.value; config.nameFormat = nameFormatSelect.value; renderList(); if (state.openUser) renderDetail(state.openUser, { keepScroll: true }); renderLivePanel(); updateSavedSettingsLink(); };
+    autoConnectToggle.onchange = () => { config.autoConnect = autoConnectToggle.checked; updateSavedSettingsLink(); };
+    seedToggle.onchange = () => { config.seedDemo = seedToggle.checked; updateSavedSettingsLink(); };
+    hideForeignRepliesToggle.onchange = () => { state.settings.hideForeignReplies = hideForeignRepliesToggle.checked; config.hideForeignReplies = hideForeignRepliesToggle.checked; updateSavedSettingsLink(); };
+    highVolumeToolbarToggle.onchange = () => { state.settings.highVolume = highVolumeToolbarToggle.checked; config.highVolume = state.settings.highVolume; renderList(); renderActive(); updateSavedSettingsLink(); };
+    if (rawFeedToolbarToggle) rawFeedToolbarToggle.onchange = () => setRawFeedEnabled(rawFeedToolbarToggle.checked);
+    if (rawFeedSettingsToggle) rawFeedSettingsToggle.onchange = () => setRawFeedEnabled(rawFeedSettingsToggle.checked);
+    const setRawFeedFilter = (key, configKey, toggleEl) => {
+      if (!toggleEl) return;
+      state.rawFeedFilters[key] = toggleEl.checked;
+      config[configKey] = toggleEl.checked;
+      renderList();
+      updateMeta();
+      updateSavedSettingsLink();
+    };
+    if (rawFeedIncludeCommentsToggle) rawFeedIncludeCommentsToggle.onchange = () => setRawFeedFilter("comments", "rawFeedIncludeComments", rawFeedIncludeCommentsToggle);
+    if (rawFeedIncludeGiftsToggle) rawFeedIncludeGiftsToggle.onchange = () => setRawFeedFilter("gifts", "rawFeedIncludeGifts", rawFeedIncludeGiftsToggle);
+    if (rawFeedIncludeSharesToggle) rawFeedIncludeSharesToggle.onchange = () => setRawFeedFilter("shares", "rawFeedIncludeShares", rawFeedIncludeSharesToggle);
+    if (rawFeedIncludeFollowsToggle) rawFeedIncludeFollowsToggle.onchange = () => setRawFeedFilter("follows", "rawFeedIncludeFollows", rawFeedIncludeFollowsToggle);
+    if (rawFeedIncludeJoinsToggle) rawFeedIncludeJoinsToggle.onchange = () => setRawFeedFilter("joins", "rawFeedIncludeJoins", rawFeedIncludeJoinsToggle);
+    if (rawFeedIncludeSubsToggle) rawFeedIncludeSubsToggle.onchange = () => setRawFeedFilter("subs", "rawFeedIncludeSubs", rawFeedIncludeSubsToggle);
+    hostUsernameInput.addEventListener("input", (e) => { state.settings.hostUsername = e.target.value.trim(); config.hostUsername = state.settings.hostUsername; updateSavedSettingsLink(); });
+    toggleGiftsBtn.onclick = () => { state.settings.collapsed.gifts = !state.settings.collapsed.gifts; config.collapseGifts = state.settings.collapsed.gifts; applyCollapseState(); updateSavedSettingsLink(); };
+    toggleFollowersBtn.onclick = () => { state.settings.collapsed.followers = !state.settings.collapsed.followers; config.collapseFollowers = state.settings.collapsed.followers; applyCollapseState(); updateSavedSettingsLink(); };
+    toggleLikersBtn.onclick = () => { state.settings.collapsed.likers = !state.settings.collapsed.likers; config.collapseLikers = state.settings.collapsed.likers; applyCollapseState(); updateSavedSettingsLink(); };
+    const toggleMessageFilter = (key, configKey) => {
+      state.settings.messageFilters[key] = !state.settings.messageFilters[key];
+      config[configKey] = !state.settings.messageFilters[key];
+      updateMessageFilterButtons();
+      if (state.openUser) renderDetail(state.openUser, { keepScroll: true });
+      updateSavedSettingsLink();
+    };
+    filterCommentsBtn.onclick = () => toggleMessageFilter("comments", "hideComments");
+    filterGiftsBtn.onclick = () => toggleMessageFilter("gifts", "hideGifts");
+    filterSharesBtn.onclick = () => toggleMessageFilter("shares", "hideShares");
+    resetSettingsBtn.onclick = () => {
+      localStorage.removeItem("ttdashConfig");
+      config = { ...DEFAULT_CONFIG, resetSettings: false };
+      applyConfigToState();
+      state.rawFeedFocusUser = null;
+      syncUiFromConfig();
+      renderList();
+      renderActive();
+      renderLivePanel();
+      if (state.openUser) renderDetail(state.openUser, { keepScroll: true });
+      updateSavedSettingsLink();
+    };
+    saveDefaultsBtn.onclick = () => {
+      saveConfig();
+      updateSavedSettingsLink();
+    };
+    document.addEventListener("keyup", (e) => { if (e.key === "Escape") { state.highlighted = null; if (state.openUser) renderDetail(state.openUser, { keepScroll: true }); } });
+    priorityToggle.onclick = () => {
+      if (!state.openUser) return;
+      const t = state.threads.get(state.openUser);
+      if (!t) return;
+      t.priority = !t.priority;
+      recomputeOrder();
+      renderDetail(state.openUser, { keepScroll: true });
+      renderList();
+      priorityToggle.textContent = t.priority ? "★ Priority" : "☆ Priority";
+    };
+
+    function openRawFeedEntry(entry) {
+      if (!entry) return;
+      state.rawFeedFocusUser = state.settings.rawFeed ? entry.userKey : null;
+      openThread(entry.userKey);
+      markRawFeedAsRead(entry.userKey);
+      updateMeta();
+    }
+
+    function openThread(userKey) {
+      clearThreadListSelection();
+      if (state.openUser && state.openUser !== userKey) {
+        markThreadVisited(state.openUser);
+        shelveConversation(state.openUser);
+        markRawFeedAsRead(state.openUser);
+      }
+      state.openUser = userKey;
+      if (state.settings.rawFeed) state.rawFeedFocusUser = userKey;
+      unshelveConversation(userKey);
+      markRawFeedAsRead(userKey);
+      const t = state.threads.get(userKey); if (!t) return;
+      const openedAt = Date.now();
+      t.unread = 0;
+      t.firstUnreadAt = null;
+      recomputeOrder();
+      renderDetail(userKey);
+      renderList();
+      renderActive();
+      updateMeta();
+      priorityToggle.textContent = t.priority ? "★ Priority" : "☆ Priority";
+      t.lastOpenedAt = openedAt;
+    }
+    function updateMeta() {
+      if (state.settings.rawFeed) {
+        const eligible = state.rawFeed.filter((entry) => rawFeedTypeEnabled(entry.type));
+        const unread = eligible.filter((entry) => entry.unread).length;
+        countPill.textContent = `${unread} unread • ${eligible.length} feed events`;
+        return;
+      }
+      const total = state.threads.size; const unread = [...state.threads.values()].reduce((n, t) => n + t.unread, 0); countPill.textContent = `${unread} unread • ${total} conversations`;
+    }
+
+    markGiftsRead.onclick = () => { state.live.giftStream = state.live.giftStream.map((g) => ({ ...g, highlighted: false })); renderLivePanel(); };
+    markFollowersRead.onclick = () => { state.live.followers = state.live.followers.map((f) => ({ ...f, highlighted: false })); renderLivePanel(); };
+    resetLikesBtn.onclick = () => {
+      state.likeBoard.byUser.clear();
+      state.threads.forEach((t) => { t.likeCount = 0; });
+      renderLivePanel();
+      if (state.openUser) renderDetail(state.openUser, { keepScroll: true });
+    };
+    toggleDetailBtn.onclick = () => {
+      if (state.openUser) {
+        markThreadVisited(state.openUser);
+        shelveConversation(state.openUser);
+        markRawFeedAsRead(state.openUser);
+      }
+      state.rawFeedFocusUser = null;
+      state.openUser = null;
+      recomputeOrder();
+      messagePane.innerHTML = "";
+      detailAvatar.textContent = "?";
+      detailAvatar.style.backgroundImage = "";
+      detailName.textContent = "Select a conversation";
+      detailName.href = "#";
+      detailAlias.textContent = "Username shows here";
+      detailMeta.textContent = "Waiting for selection";
+      detailStats.innerHTML = "";
+      detailTags.innerHTML = "";
+      priorityToggle.textContent = "☆ Priority";
+      messagePane.innerHTML = '<div class="empty">No conversation selected.</div>';
+      renderList();
+      renderActive();
+    };
+    if (copyBookmarkLinkBtn) {
+      copyBookmarkLinkBtn.onclick = async () => {
+        try {
+          await navigator.clipboard.writeText(bookmarkLinkInput.value);
+        } catch (err) {
+        }
+      };
+    }
+    if (config.seedDemo || DEBUG) seedStatic();
+    renderList();
+    renderActive();
+    updateMeta();
+    if (config.seedDemo || DEBUG) startDebugStream();
+    if (config.autoConnect) connectLive();
+    messagePane.innerHTML = '<div class="empty">No conversation selected.</div>';
+    renderLivePanel();
+  </script>
+</body>
+</html>

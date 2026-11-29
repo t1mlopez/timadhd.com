@@ -1,0 +1,14 @@
+.questions { list-style: none; margin: 0; padding: 0; font-family: ui-monospace, monospace; font-size: 14px; }
+.questions li { display: grid; grid-template-columns: 120px minmax(0, 1fr) 40px; gap: 8px; align-items: center; border-bottom: 1px solid var(--border); padding: 6px 10px; cursor: pointer; white-space: nowrap; overflow: hidden; }
+.questions li:hover { background: rgba(255,255,255,.02); }
+.questions li.selected { background: var(--sel-red); border-bottom-color: rgba(255,71,87,.35); }
+.questions li.unselected-flash { background: var(--unsel-green); border-bottom-color: rgba(50,213,131,.35); transition: background .6s ease; }
+.questions li.focused { background: var(--focus-blue); border-bottom-color: rgba(122,162,255,.32); }
+.questions li.selected.focused { box-shadow: inset 0 0 0 2px rgba(122,162,255,.45); }
+
+.q-author { color: var(--c-username); overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+.q-text { color: var(--c-comment); overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+.q-idx { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; }
+
+.footer { border-top: 1px solid var(--border); padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12px; }
+.kbd { border: 1px solid var(--border); border-bottom-width: 2px; padding: 1px 4px; border-radius: 4px; font-size: 11px; color: var(--muted); }

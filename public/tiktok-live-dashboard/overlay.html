@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Overlay</title>
+<style>
+  :root{
+    /* Match index.html overlay box defaults */
+    --key: #00ff00;           /* green-screen by default; blue if requested */
+    --text: #ffffff;
+    --w: 420px;               /* width similar to --overlay-w */
+    --pad: 10px;              /* padding inside the box */
+    --radius: 10px;           /* rounded corners */
+    --gap: 2px;               /* space between author and text */
+    --author-fs: 14px;
+    --text-fs: 20px;
+    --pos-x: 12px;            /* default position: top-left with a little margin */
+    --pos-y: 12px;
+  }
+  html,body{height:100%}
+  body{
+    margin:0;
+    background: transparent;  /* let OBS/BrowserSource composite this */
+    color: var(--text);
+    font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial;
+  }
+  .stage{
+    position:relative;
+    height:100vh;
+    width:100vw;
+  }
+  /* The box style mirrors the index.html .overlay-box */
+  .box{
+    position:absolute;
+    left: var(--pos-x);
+    top: var(--pos-y);
+    background: var(--key);
+    border-radius: var(--radius);
+    padding: var(--pad);
+    width: var(--w);
+    box-sizing: border-box;
+  }
+  .author{
+    font-size: var(--author-fs);
+    opacity: .9;
+    line-height: 1.2;
+    margin-bottom: var(--gap);
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  .text{
+    font-size: var(--text-fs);
+    font-weight: 700;
+    line-height: 1.2;
+    white-space: pre-wrap;
+    word-break: break-word;
+  }
+  /* Optional debug/status chip */
+  .status{
+    position:absolute; left:8px; top:8px;
+    font-size: 12px; padding: 4px 6px; border-radius: 6px;
+    background: rgba(0,0,0,.35); color: #fff; opacity:.7;
+    display:none;
+  }
+  .show-status .status{ display:inline-block; }
+</style>
+</head>
+<body>
+  <div id="stage" class="stage">
+    <div id="box" class="box">
+      <div id="author" class="author"></div>
+      <div id="text" class="text"></div>
+    </div>
+    <div id="status" class="status">…</div>
+  </div>
+
+<script>
+(function(){
+  const $ = s => document.querySelector(s);
+  const params = new URLSearchParams(location.search);
+  const cfg = {
+    ows: params.get('ows') || params.get('ws') || 'ws://localhost:8080',
+    oroom: params.get('oroom') || params.get('room') || 'overlay',
+    token: params.get('token') || '',
+    // Style matching index.html overlay
+    key: (params.get('key')||'').toLowerCase(),      // 'green' | 'blue'
+    keyhex: params.get('keyhex') || '',              // custom hex takes precedence
+    text: params.get('fg') || params.get('color') || '#ffffff',
+    w: parseInt(params.get('w')||'420',10),
+    pad: parseInt(params.get('pad')||'10',10),
+    radius: parseInt(params.get('radius')||'10',10),
+    authorFs: parseInt(params.get('afs')||'14',10),
+    textFs: parseInt(params.get('tfs')||'20',10),
+    x: parseInt(params.get('x')||'12',10),
+    y: parseInt(params.get('y')||'12',10),
+    showStatus: /^(1|true|yes|on)$/i.test(params.get('showStatus')||'0'),
+    connect: !/^(0|false|off|no)$/i.test(params.get('connect')||'1'),
+    debug: /^(1|true|yes|on)$/i.test(params.get('debug')||'0'),
+  };
+
+  function cssVar(name,val){ document.documentElement.style.setProperty(name,val); }
+  function applyTheme(){
+    let keyColor = cfg.keyhex && /^#?[0-9a-fA-F]{6}$/.test(cfg.keyhex) ? (cfg.keyhex[0]==='#'?cfg.keyhex:'#'+cfg.keyhex) : '';
+    if(!keyColor){
+      keyColor = (cfg.key==='blue') ? '#0000ff' : '#00ff00'; // default to green
+    }
+    cssVar('--key', keyColor);
+    cssVar('--text', cfg.text);
+    cssVar('--w', (isFinite(cfg.w)?cfg.w:420)+'px');
+    cssVar('--pad', (isFinite(cfg.pad)?cfg.pad:10)+'px');
+    cssVar('--radius', (isFinite(cfg.radius)?cfg.radius:10)+'px');
+    cssVar('--author-fs', (isFinite(cfg.authorFs)?cfg.authorFs:14)+'px');
+    cssVar('--text-fs', (isFinite(cfg.textFs)?cfg.textFs:20)+'px');
+    cssVar('--pos-x', (isFinite(cfg.x)?cfg.x:12)+'px');
+    cssVar('--pos-y', (isFinite(cfg.y)?cfg.y:12)+'px');
+    if(cfg.showStatus) document.body.classList.add('show-status');
+  }
+  applyTheme();
+
+  const statusEl = $('#status');
+  function status(s){
+    if(!cfg.showStatus) return;
+    statusEl.textContent = s;
+  }
+
+  const authorEl = $('#author');
+  const textEl = $('#text');
+  function render(payload){
+    const a = payload?.author ?? '';
+    const t = payload?.text ?? '';
+    authorEl.textContent = a || '';
+    textEl.textContent   = t || '';
+  }
+  function clear(){ render({author:'', text:''}); }
+
+  function extract(msg){
+    if (msg && typeof msg==='object') {
+      if (msg.type === 'overlay') {
+        return {action: msg.action, room: msg.room, payload: msg.payload};
+      }
+      if ('action' in msg) {
+        return {action: msg.action, room: msg.room, payload: msg.payload || msg.data};
+      }
+      if ('select' in msg) {
+        return {action:'select', room: msg.room, payload: msg.select};
+      }
+      if ('text' in msg || 'author' in msg) {
+        return {action:'select', room: msg.room, payload: msg};
+      }
+    }
+    if (typeof msg === 'string') {
+      return {action:'select', payload:{ text: String(msg) }};
+    }
+    return null;
+  }
+
+  let sock=null, retries=0;
+  const MAX=30000;
+  function connect(){
+    try{
+      status('connecting...');
+      sock = new WebSocket(cfg.ows);
+      sock.addEventListener('open', ()=>{
+        retries=0; status('connected');
+        try{
+          sock.send(JSON.stringify({type:'hello', room: cfg.oroom, token: cfg.token || undefined}));
+        }catch{}
+      });
+      sock.addEventListener('message', (ev)=>{
+        try{
+          const data = JSON.parse(ev.data);
+          const e = extract(data);
+          if (!e) return;
+          if (cfg.oroom && e.room && e.room !== cfg.oroom) return;
+          if (e.action === 'select') render(e.payload);
+          else if (e.action === 'clear') clear();
+        }catch{
+          const e = extract(ev.data);
+          if (e?.action === 'select') render(e.payload);
+        }
+      });
+      sock.addEventListener('close', ()=>reconnect());
+      sock.addEventListener('error', ()=>reconnect());
+    }catch{
+      reconnect();
+    }
+  }
+  function reconnect(){
+    const delay = Math.min(MAX, 1000 * Math.pow(2, Math.min(6, ++retries)));
+    status('reconnecting in '+Math.round(delay/1000)+'s');
+    setTimeout(connect, delay);
+  }
+  if (cfg.connect) connect();
+  // Also listen via BroadcastChannel so the dashboard can drive this overlay without sockets
+  try {
+    const bc = new BroadcastChannel('tiktok-overlay');
+    bc.addEventListener('message', (ev) => {
+      try {
+        const msg = ev.data;
+        if (!msg) return;
+        if (msg.action === 'select') render(msg.payload||msg.data||msg);
+        else if (msg.action === 'clear') clear();
+      } catch {}
+    });
+  } catch {}
+})();
+</script>
+</body>
+</html>

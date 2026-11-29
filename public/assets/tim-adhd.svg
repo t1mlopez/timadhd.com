@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg"
+     width="220" height="28" viewBox="0 0 220 28"
+     role="img" aria-label="Tim ADHD">
+  <title>Tim ADHD</title>
+  <desc>Wordmark for dark backgrounds.</desc>
+  <text x="2" y="21"
+        fill="#FFFFFF"
+        font-family="Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Ubuntu, Cantarell, 'Noto Sans', 'Helvetica Neue', Arial, sans-serif"
+        font-weight="800"
+        font-size="20">Tim ADHD</text>
+</svg>

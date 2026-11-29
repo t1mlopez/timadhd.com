@@ -1,0 +1,261 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Overlay</title>
+  <style>
+    :root {
+      --bg: transparent;
+      --text: #e8edf6;
+      --overlay-card-width: 440px;
+      --overlay-card-height: calc(176px * 0.66 * 0.75);
+      --overlay-card-bg: rgba(5, 7, 12, 0.75);
+      --overlay-card-border: rgba(255, 255, 255, 0.22);
+      --overlay-name-color: #e8edf6;
+      --overlay-message-color: rgba(232, 237, 246, 0.92);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; }
+    body {
+      background: transparent;
+      display: grid;
+      place-items: center;
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      color: var(--text);
+    }
+
+    .overlayBox {
+      border-radius: 16px;
+      border: 1px solid rgba(0, 0, 0, 0.4);
+      padding: 14px;
+      background: #00ff00;
+      display: grid;
+      place-items: center;
+      min-height: 160px;
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      max-width: 720px;
+      --overlay-fade-in-ms: 220ms;
+      --overlay-fade-out-ms: 180ms;
+    }
+    .overlayCard {
+      width: var(--overlay-card-width);
+      height: var(--overlay-card-height);
+      padding: 16px 18px;
+      border-radius: 18px;
+      background: var(--overlay-card-bg);
+      border: 1px solid var(--overlay-card-border);
+      box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 12px;
+      align-items: center;
+      backdrop-filter: blur(8px);
+    }
+    .overlayCard.hideAvatar { grid-template-columns: 1fr; }
+    .overlayAvatar {
+      width: 52px;
+      height: 52px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      color: var(--text);
+      background-size: cover;
+      background-position: center;
+    }
+    .overlayText { display: grid; gap: 4px; }
+    .overlayName { font-weight: 800; letter-spacing: -0.2px; display: block; color: var(--overlay-name-color); }
+    .overlayMessage { color: var(--overlay-message-color); font-size: 15px; }
+    .overlayCornerImage {
+      position: absolute;
+      width: 72px;
+      height: 72px;
+      object-fit: cover;
+      border-radius: 16px;
+      border: 2px solid rgba(255,255,255,0.7);
+      box-shadow: 0 12px 32px rgba(0,0,0,0.35);
+      display: none;
+    }
+    .overlayCornerImage.show { display: block; }
+    .overlayCornerImage.corner-top-left { top: 12px; left: 12px; }
+    .overlayCornerImage.corner-top-right { top: 12px; right: 12px; }
+    .overlayCornerImage.corner-bottom-left { bottom: 12px; left: 12px; }
+    .overlayCornerImage.corner-bottom-right { bottom: 12px; right: 12px; }
+    .overlayCard {
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity var(--overlay-fade-out-ms) ease, visibility 0ms linear var(--overlay-fade-out-ms);
+    }
+    .overlayBox.show-overlay .overlayCard {
+      opacity: 1;
+      visibility: visible;
+      transition: opacity var(--overlay-fade-in-ms) ease, visibility 0ms;
+    }
+  </style>
+  <style id="overlayCustomStyle"></style>
+</head>
+<body>
+  <div class="overlayBox" id="overlayBox">
+    <div class="overlayCard" id="overlayCard">
+      <div class="overlayAvatar" id="overlayAvatar">?</div>
+      <div class="overlayText">
+        <div class="overlayName" id="overlayName"></div>
+        <div class="overlayMessage" id="overlayMessage"></div>
+      </div>
+    </div>
+    <img class="overlayCornerImage" id="overlayCornerImage" alt="Overlay attachment" />
+  </div>
+
+  <script>
+    const OVERLAY_STORAGE_KEY = "ttdashOverlaySelection";
+    const params = new URLSearchParams(location.search);
+    const overlayBox = document.getElementById("overlayBox");
+    const overlayCard = document.getElementById("overlayCard");
+    const overlayAvatar = document.getElementById("overlayAvatar");
+    const overlayName = document.getElementById("overlayName");
+    const overlayMessage = document.getElementById("overlayMessage");
+    const overlayCornerImage = document.getElementById("overlayCornerImage");
+    const overlayCustomStyle = document.getElementById("overlayCustomStyle");
+
+    const clampNumber = (value, { min = 0, max = Number.POSITIVE_INFINITY, fallback = 0 } = {}) => {
+      const numeric = Number.parseInt(value, 10);
+      if (Number.isNaN(numeric)) return fallback;
+      return Math.min(max, Math.max(min, numeric));
+    };
+    const normalizeHexColor = (value, fallback = "#00ff00") => {
+      const trimmed = String(value || "").trim();
+      if (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(trimmed)) return trimmed;
+      return fallback;
+    };
+    const hexToRgb = (hex) => {
+      const normalized = normalizeHexColor(hex, "#000000").slice(1);
+      if (normalized.length === 3) {
+        const [r, g, b] = normalized.split("").map((ch) => Number.parseInt(ch + ch, 16));
+        return { r, g, b };
+      }
+      const r = Number.parseInt(normalized.slice(0, 2), 16);
+      const g = Number.parseInt(normalized.slice(2, 4), 16);
+      const b = Number.parseInt(normalized.slice(4, 6), 16);
+      return { r, g, b };
+    };
+    const rgbaFromHex = (hex, opacityPercent) => {
+      const { r, g, b } = hexToRgb(hex);
+      const alpha = clampNumber(opacityPercent, { min: 0, max: 100, fallback: 100 }) / 100;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    };
+
+    const settings = {
+      overlayNameFormat: params.get("overlayNameFormat") || "display",
+      overlayShowAvatar: params.get("overlayShowAvatar") === null || params.get("overlayShowAvatar") === "true",
+      overlayChromaColor: params.get("overlayChromaColor") || "#00ff00",
+      overlayCardBgColor: params.get("overlayCardBgColor") || "#05070c",
+      overlayCardBgOpacity: clampNumber(params.get("overlayCardBgOpacity"), { min: 0, max: 100, fallback: 75 }),
+      overlayNameColor: params.get("overlayNameColor") || "#e8edf6",
+      overlayMessageColor: params.get("overlayMessageColor") || "#e8edf6",
+      overlayBorderColor: params.get("overlayBorderColor") || "#ffffff",
+      overlayCornerImageUrl: params.get("overlayCornerImageUrl") || "",
+      overlayCornerPosition: params.get("overlayCornerPosition") || "top-right",
+      overlayCustomCss: params.get("overlayCustomCss") || "",
+      overlayFadeInMs: clampNumber(params.get("overlayFadeInMs"), { min: 0, max: 10000, fallback: 220 }),
+      overlayFadeOutMs: clampNumber(params.get("overlayFadeOutMs"), { min: 0, max: 10000, fallback: 180 }),
+      qaModeEnabled: params.get("qaModeEnabled") === "true" || false,
+      trollModeEnabled: params.get("trollModeEnabled") === "true" || false,
+      trollModeAvatarUrl: params.get("trollModeAvatarUrl") || "",
+      trollModeIncludeCorner: params.get("trollModeIncludeCorner") === "true" || false,
+    };
+
+    function applyOverlayAppearance() {
+      if (overlayBox) {
+        overlayBox.style.background = normalizeHexColor(settings.overlayChromaColor, "#00ff00");
+        overlayBox.style.setProperty("--overlay-fade-in-ms", `${settings.overlayFadeInMs}ms`);
+        overlayBox.style.setProperty("--overlay-fade-out-ms", `${settings.overlayFadeOutMs}ms`);
+        overlayBox.style.setProperty("--overlay-card-bg", rgbaFromHex(settings.overlayCardBgColor, settings.overlayCardBgOpacity));
+        overlayBox.style.setProperty("--overlay-card-border", normalizeHexColor(settings.overlayBorderColor, "#ffffff"));
+        overlayBox.style.setProperty("--overlay-name-color", normalizeHexColor(settings.overlayNameColor, "#e8edf6"));
+        overlayBox.style.setProperty("--overlay-message-color", normalizeHexColor(settings.overlayMessageColor, "#e8edf6"));
+      }
+      if (overlayCustomStyle) {
+        overlayCustomStyle.textContent = settings.overlayCustomCss || "";
+      }
+    }
+
+    function loadOverlaySelection() {
+      try {
+        const stored = JSON.parse(localStorage.getItem(OVERLAY_STORAGE_KEY) || "null");
+        if (!stored || typeof stored !== "object") return null;
+        if (!stored.msgId) return null;
+        return stored;
+      } catch {
+        return null;
+      }
+    }
+
+    function overlayDisplayName(selection) {
+      if (settings.overlayNameFormat === "username" && selection.username) {
+        return selection.username.startsWith("@") ? selection.username : `@${selection.username}`;
+      }
+      return selection.displayName || selection.username || "Guest";
+    }
+
+    function renderOverlay() {
+      applyOverlayAppearance();
+      if (settings.qaModeEnabled) {
+        overlayName.textContent = "Q&A Mode is ON";
+        overlayMessage.textContent = "Use the Q&A Overlay.";
+        overlayBox.classList.add("show-overlay");
+        overlayCard.classList.add("hideAvatar");
+        overlayAvatar.style.display = "none";
+        if (overlayCornerImage) overlayCornerImage.classList.remove("show");
+        return;
+      }
+      const selection = loadOverlaySelection();
+      if (!selection) {
+        overlayBox.classList.remove("show-overlay");
+        if (overlayCornerImage) overlayCornerImage.classList.remove("show");
+        return;
+      }
+      const displayName = overlayDisplayName(selection);
+      const overlayLabel = selection.overlayLabel || "says:";
+      overlayName.textContent = `${displayName} ${overlayLabel}`;
+      overlayMessage.textContent = selection.text || "";
+      overlayBox.classList.add("show-overlay");
+      overlayCard.classList.toggle("hideAvatar", !settings.overlayShowAvatar);
+      overlayAvatar.style.display = settings.overlayShowAvatar ? "grid" : "none";
+      if (settings.overlayShowAvatar) {
+        const trollModeActive = Boolean(settings.trollModeEnabled);
+        const trollAvatarUrl = settings.trollModeAvatarUrl.trim();
+        const avatarInitial = trollModeActive ? "TM" : ((displayName || "?")[0]?.toUpperCase() || "?");
+        const avatarUrl = trollModeActive && trollAvatarUrl ? trollAvatarUrl : (selection.avatarUrl || "");
+        overlayAvatar.textContent = avatarUrl ? "" : avatarInitial;
+        overlayAvatar.style.backgroundImage = avatarUrl ? `url('${avatarUrl}')` : "";
+      }
+      if (overlayCornerImage) {
+        overlayCornerImage.className = "overlayCornerImage";
+        const allowCornerImage = !settings.trollModeEnabled || settings.trollModeIncludeCorner;
+        const cornerUrl = allowCornerImage ? settings.overlayCornerImageUrl.trim() : "";
+        if (cornerUrl) {
+          overlayCornerImage.src = cornerUrl;
+          overlayCornerImage.classList.add("show", `corner-${settings.overlayCornerPosition || "top-right"}`);
+        } else {
+          overlayCornerImage.src = "";
+        }
+      }
+    }
+
+    window.addEventListener("storage", (event) => {
+      if (event.key === OVERLAY_STORAGE_KEY) {
+        renderOverlay();
+      }
+    });
+
+    renderOverlay();
+  </script>
+</body>
+</html>

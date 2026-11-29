@@ -1,0 +1,729 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>TikTok Host Dashboard · Vue Prototype</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://unpkg.com/vue@3.4.31/dist/vue.global.prod.js"></script>
+  <style>
+    :root {
+      --bg: #05070c;
+      --panel: #0d111a;
+      --card: #111827;
+      --line: rgba(255, 255, 255, 0.08);
+      --text: #e8edf6;
+      --muted: #9fb3c8;
+      --accent: #7ef2ff;
+      --accent-2: #a855f7;
+      --warning: #fbbf24;
+      --success: #58f0a7;
+      --danger: #f87171;
+      --shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
+      --surface-blur: rgba(5,7,12,0.9);
+      --gift-bg: rgba(126, 242, 255, 0.14);
+      --gift-border: rgba(126, 242, 255, 0.55);
+      --share-bg: rgba(168, 85, 247, 0.16);
+      --share-border: rgba(168, 85, 247, 0.55);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      color: var(--text);
+      background: radial-gradient(circle at 10% 20%, rgba(110, 231, 255, 0.08), transparent 35%),
+                  radial-gradient(circle at 80% 0%, rgba(168, 85, 247, 0.1), transparent 30%),
+                  var(--bg);
+    }
+
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      padding: 12px 18px;
+      background: var(--surface-blur);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 16px;
+      align-items: center;
+    }
+
+    main { padding: 16px 18px 24px; display: grid; gap: 16px; }
+    .grid { display: grid; grid-template-columns: 360px 1fr 340px; gap: 16px; align-items: stretch; }
+
+    .surface {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      box-shadow: var(--shadow);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 480px;
+      overflow: hidden;
+    }
+
+    .titleWrap { display: flex; flex-direction: column; gap: 4px; }
+    .titleWrap h1 { margin: 0; font-size: 20px; }
+    .titleWrap p { margin: 0; font-size: 12px; color: var(--muted); }
+
+    .headerActions { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .pill { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.05); font-size: 12px; color: var(--text); display: inline-flex; gap: 6px; align-items: center; }
+    .button { padding: 8px 14px; border-radius: 12px; border: 1px solid var(--line); background: rgba(126, 242, 255, 0.12); color: var(--text); font-weight: 700; cursor: pointer; }
+    .button.ghost { background: rgba(255, 255, 255, 0.04); }
+    .button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .statBar { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
+    .statTile {
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,0.03);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .statTile strong { font-size: 18px; }
+    .statTile span { color: var(--muted); font-size: 12px; }
+
+    .sectionHeader { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .sectionHeader h2 { margin: 0; font-size: 16px; }
+    .sectionHeader small { color: var(--muted); }
+
+    .input { width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.04); color: var(--text); }
+
+    .chipRow { display: flex; flex-wrap: wrap; gap: 8px; }
+    .chip { padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line); font-size: 12px; color: var(--muted); cursor: pointer; background: transparent; }
+    .chip.active { color: var(--text); border-color: rgba(126,242,255,0.6); box-shadow: 0 0 0 1px rgba(126,242,255,0.4); }
+
+    .list { display: flex; flex-direction: column; gap: 8px; overflow: auto; min-height: 0; }
+    .card {
+      padding: 10px 12px;
+      border-radius: 14px;
+      border: 1px solid var(--line);
+      background: var(--card);
+      display: grid;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .card:hover { border-color: rgba(126, 242, 255, 0.6); box-shadow: 0 10px 30px rgba(0, 0, 0, 0.25); }
+    .card.active { border-color: rgba(126,242,255,0.7); box-shadow: 0 0 0 2px rgba(126,242,255,0.18); }
+    .card.unread { background: rgba(126, 242, 255, 0.08); }
+    .card.priority { border-color: rgba(251, 191, 36, 0.7); }
+    .cardHeader { display: flex; justify-content: space-between; font-weight: 700; }
+    .cardMeta { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+
+    .messagePane { display: flex; flex-direction: column; gap: 10px; overflow: auto; min-height: 0; }
+    .msg { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,0.04); }
+    .msgGift { background: var(--gift-bg); border: 1px solid var(--gift-border); }
+    .msgShare { background: var(--share-bg); border: 1px solid var(--share-border); }
+    .msgHeader { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); }
+    .msgText { margin-top: 6px; font-size: 14px; }
+
+    .settingsGroup { display: grid; gap: 10px; }
+    .toggleRow { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .toggleRow span { color: var(--muted); font-size: 13px; }
+    .toggleRow input { accent-color: var(--accent); }
+
+    .connectionBadge { font-weight: 700; color: var(--success); }
+    .connectionBadge.disconnected { color: var(--danger); }
+
+    .hint { font-size: 12px; color: var(--muted); line-height: 1.5; }
+
+    .splitList { display: grid; gap: 8px; }
+    .splitListItem { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,0.03); display: flex; justify-content: space-between; }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease;
+      z-index: 2000;
+    }
+    .modal.open { opacity: 1; pointer-events: auto; }
+    .modalCard {
+      width: min(640px, 90vw);
+      background: var(--panel);
+      border-radius: 16px;
+      border: 1px solid var(--line);
+      padding: 18px;
+      box-shadow: var(--shadow);
+      display: grid;
+      gap: 12px;
+    }
+
+    .rawFeedItem { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255,255,255,0.04); display: grid; gap: 6px; }
+    .rawFeedType { font-weight: 800; color: var(--text); }
+    .rawFeedMeta { font-size: 12px; color: var(--muted); display: flex; justify-content: space-between; }
+
+    .panelStack { display: grid; gap: 12px; }
+
+    @media (max-width: 1200px) {
+      .grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <header-bar
+      :connected="store.connected"
+      :event-count="store.stats.totalEvents"
+      :ws-url="store.settings.wsUrl"
+      @toggle-connection="toggleConnection"
+      @open-settings="openSettings"
+      @seed-demo="seedDemo"
+    ></header-bar>
+
+    <main>
+      <stats-bar :stats="store.stats"></stats-bar>
+
+      <div class="grid">
+        <thread-list
+          :threads="filteredThreads"
+          :active-thread-id="store.activeThreadId"
+          :filter="store.filters.thread"
+          :search="store.filters.search"
+          @select-thread="selectThread"
+          @update-filter="updateThreadFilter"
+          @update-search="updateSearch"
+        ></thread-list>
+
+        <active-conversation
+          :thread="activeThread"
+          :high-volume="store.settings.highVolume"
+        ></active-conversation>
+
+        <div class="panelStack">
+          <raw-feed-panel
+            :raw-feed="filteredRawFeed"
+            :filters="store.filters.raw"
+            @update-raw-filter="updateRawFilter"
+          ></raw-feed-panel>
+
+          <side-panels :panels="store.sidePanels"></side-panels>
+        </div>
+      </div>
+    </main>
+
+    <settings-modal
+      :open="store.ui.settingsOpen"
+      :settings="store.settings"
+      @close="closeSettings"
+      @save="saveSettings"
+    ></settings-modal>
+  </div>
+
+  <script>
+    const { createApp } = Vue;
+
+    const HeaderBar = {
+      props: {
+        connected: Boolean,
+        eventCount: Number,
+        wsUrl: String,
+      },
+      emits: ["toggle-connection", "open-settings", "seed-demo"],
+      template: `
+        <header>
+          <div class="titleWrap">
+            <h1>Host Conversation Manager · Vue Prototype</h1>
+            <p>Componentized layout with demo data and flow placeholders.</p>
+          </div>
+          <div class="headerActions">
+            <div class="pill">
+              <span>Status:</span>
+              <strong class="connectionBadge" :class="{ disconnected: !connected }">
+                {{ connected ? "Connected" : "Disconnected" }}
+              </strong>
+            </div>
+            <div class="pill">
+              <span>Events:</span>
+              <strong>{{ eventCount }}</strong>
+            </div>
+            <button class="button" @click="$emit('toggle-connection')">
+              {{ connected ? "Disconnect" : "Connect" }}
+            </button>
+            <button class="button ghost" @click="$emit('open-settings')">Settings</button>
+            <button class="button ghost" @click="$emit('seed-demo')">Seed Demo</button>
+          </div>
+        </header>
+      `,
+    };
+
+    const StatsBar = {
+      props: {
+        stats: Object,
+      },
+      template: `
+        <section class="statBar">
+          <div class="statTile">
+            <strong>{{ stats.activeThreads }}</strong>
+            <span>Active threads</span>
+          </div>
+          <div class="statTile">
+            <strong>{{ stats.unreadThreads }}</strong>
+            <span>Unread threads</span>
+          </div>
+          <div class="statTile">
+            <strong>{{ stats.priorityThreads }}</strong>
+            <span>Priority threads</span>
+          </div>
+          <div class="statTile">
+            <strong>{{ stats.totalMessages }}</strong>
+            <span>Total messages</span>
+          </div>
+          <div class="statTile">
+            <strong>{{ stats.totalEvents }}</strong>
+            <span>Events ingested</span>
+          </div>
+        </section>
+      `,
+    };
+
+    const ThreadList = {
+      props: {
+        threads: Array,
+        activeThreadId: String,
+        filter: String,
+        search: String,
+      },
+      emits: ["select-thread", "update-filter", "update-search"],
+      template: `
+        <section class="surface">
+          <div class="sectionHeader">
+            <h2>Threads</h2>
+            <small>{{ threads.length }} visible</small>
+          </div>
+          <input
+            class="input"
+            :value="search"
+            placeholder="Search comments, usernames..."
+            @input="$emit('update-search', $event.target.value)"
+          />
+          <div class="chipRow">
+            <button class="chip" :class="{ active: filter === 'all' }" @click="$emit('update-filter', 'all')">All</button>
+            <button class="chip" :class="{ active: filter === 'unread' }" @click="$emit('update-filter', 'unread')">Unread</button>
+            <button class="chip" :class="{ active: filter === 'priority' }" @click="$emit('update-filter', 'priority')">Priority</button>
+          </div>
+          <div class="list">
+            <article
+              v-for="thread in threads"
+              :key="thread.id"
+              class="card"
+              :class="{ active: thread.id === activeThreadId, unread: thread.unread, priority: thread.priority }"
+              @click="$emit('select-thread', thread.id)"
+            >
+              <div class="cardHeader">
+                <span>{{ thread.name }}</span>
+                <span>{{ thread.count }} msgs</span>
+              </div>
+              <div>{{ thread.preview }}</div>
+              <div class="cardMeta">
+                <span>@{{ thread.username }}</span>
+                <span>{{ thread.lastSeen }}</span>
+              </div>
+            </article>
+          </div>
+        </section>
+      `,
+    };
+
+    const ActiveConversation = {
+      props: {
+        thread: Object,
+        highVolume: Boolean,
+      },
+      computed: {
+        messages() {
+          if (!this.thread) {
+            return [];
+          }
+          return this.thread.messages || [];
+        },
+      },
+      template: `
+        <section class="surface">
+          <div class="sectionHeader">
+            <h2>Active Conversation</h2>
+            <small>{{ thread ? thread.name : 'Select a thread' }}</small>
+          </div>
+          <div class="statBar" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+            <div class="statTile">
+              <strong>{{ thread ? thread.count : 0 }}</strong>
+              <span>Total messages</span>
+            </div>
+            <div class="statTile">
+              <strong>{{ thread && thread.priority ? 'Priority' : 'Standard' }}</strong>
+              <span>Engagement tier</span>
+            </div>
+          </div>
+          <div class="messagePane" :style="highVolume ? 'font-size: 12px;' : ''">
+            <div v-if="!thread" class="hint">Pick a thread to see the full message timeline.</div>
+            <div v-else v-for="message in messages" :key="message.id" class="msg" :class="message.kind">
+              <div class="msgHeader">
+                <span>{{ message.author }}</span>
+                <span>{{ message.time }}</span>
+              </div>
+              <div class="msgText">{{ message.text }}</div>
+            </div>
+          </div>
+        </section>
+      `,
+    };
+
+    const RawFeedPanel = {
+      props: {
+        rawFeed: Array,
+        filters: Object,
+      },
+      emits: ["update-raw-filter"],
+      template: `
+        <section class="surface">
+          <div class="sectionHeader">
+            <h2>Raw Feed</h2>
+            <small>{{ rawFeed.length }} events</small>
+          </div>
+          <div class="chipRow">
+            <button class="chip" :class="{ active: filters.showComments }" @click="$emit('update-raw-filter', 'showComments')">Comments</button>
+            <button class="chip" :class="{ active: filters.showGifts }" @click="$emit('update-raw-filter', 'showGifts')">Gifts</button>
+            <button class="chip" :class="{ active: filters.showShares }" @click="$emit('update-raw-filter', 'showShares')">Shares</button>
+          </div>
+          <div class="list">
+            <div v-for="item in rawFeed" :key="item.id" class="rawFeedItem">
+              <div class="rawFeedType">{{ item.type }}</div>
+              <div>{{ item.summary }}</div>
+              <div class="rawFeedMeta">
+                <span>{{ item.user }}</span>
+                <span>{{ item.time }}</span>
+              </div>
+            </div>
+          </div>
+        </section>
+      `,
+    };
+
+    const SidePanels = {
+      props: {
+        panels: Object,
+      },
+      template: `
+        <section class="surface">
+          <div class="sectionHeader">
+            <h2>Live Highlights</h2>
+            <small>Quick stats</small>
+          </div>
+          <div class="splitList">
+            <div class="splitListItem">
+              <span>Top Gifters</span>
+              <strong>{{ panels.topGifters }}</strong>
+            </div>
+            <div class="splitListItem">
+              <span>New Followers</span>
+              <strong>{{ panels.newFollowers }}</strong>
+            </div>
+            <div class="splitListItem">
+              <span>Top Likers</span>
+              <strong>{{ panels.topLikers }}</strong>
+            </div>
+          </div>
+          <div class="sectionHeader" style="margin-top: 8px;">
+            <h2>Notes</h2>
+          </div>
+          <p class="hint">
+            This pane mirrors the side modules in the main dashboard. Turn these into separate components
+            (gifts/follows/likers) once the data is wired.
+          </p>
+        </section>
+      `,
+    };
+
+    const SettingsModal = {
+      props: {
+        open: Boolean,
+        settings: Object,
+      },
+      emits: ["close", "save"],
+      data() {
+        return {
+          localSettings: { ...this.settings },
+        };
+      },
+      watch: {
+        settings: {
+          immediate: true,
+          handler(newSettings) {
+            this.localSettings = { ...newSettings };
+          },
+        },
+      },
+      methods: {
+        emitSave() {
+          this.$emit("save", { ...this.localSettings });
+        },
+      },
+      template: `
+        <div class="modal" :class="{ open }">
+          <div class="modalCard">
+            <div class="sectionHeader">
+              <h2>Settings</h2>
+              <button class="button ghost" @click="$emit('close')">Close</button>
+            </div>
+            <label>
+              <span class="hint">WebSocket URL</span>
+              <input class="input" v-model="localSettings.wsUrl" />
+            </label>
+            <div class="toggleRow">
+              <div>
+                <strong>Auto-connect</strong>
+                <span>Connect on load</span>
+              </div>
+              <input type="checkbox" v-model="localSettings.autoConnect" />
+            </div>
+            <div class="toggleRow">
+              <div>
+                <strong>High volume mode</strong>
+                <span>Compact thread list</span>
+              </div>
+              <input type="checkbox" v-model="localSettings.highVolume" />
+            </div>
+            <div class="toggleRow">
+              <div>
+                <strong>Hide foreign replies</strong>
+                <span>Only show @host replies</span>
+              </div>
+              <input type="checkbox" v-model="localSettings.hideForeignReplies" />
+            </div>
+            <div class="sectionHeader" style="margin-top: 8px;">
+              <h2>Notes</h2>
+            </div>
+            <p class="hint">
+              Save settings to update the global store. In the final app, wire this to localStorage or
+              a persisted store module.
+            </p>
+            <div class="headerActions" style="justify-content: flex-end;">
+              <button class="button ghost" @click="$emit('close')">Cancel</button>
+              <button class="button" @click="emitSave">Save</button>
+            </div>
+          </div>
+        </div>
+      `,
+    };
+
+    createApp({
+      components: {
+        HeaderBar,
+        StatsBar,
+        ThreadList,
+        ActiveConversation,
+        RawFeedPanel,
+        SidePanels,
+        SettingsModal,
+      },
+      data() {
+        return {
+          store: {
+            connected: false,
+            activeThreadId: null,
+            filters: {
+              thread: "all",
+              search: "",
+              raw: {
+                showComments: true,
+                showGifts: true,
+                showShares: true,
+              },
+            },
+            settings: {
+              wsUrl: "ws://localhost:21213/",
+              autoConnect: true,
+              highVolume: false,
+              hideForeignReplies: false,
+            },
+            ui: {
+              settingsOpen: false,
+            },
+            stats: {
+              activeThreads: 0,
+              unreadThreads: 0,
+              priorityThreads: 0,
+              totalMessages: 0,
+              totalEvents: 0,
+            },
+            sidePanels: {
+              topGifters: 4,
+              newFollowers: 12,
+              topLikers: 8,
+            },
+            threads: [
+              {
+                id: "t1",
+                name: "Sasha Gray",
+                username: "sasha.gray",
+                preview: "Love the new overlay!",
+                count: 12,
+                lastSeen: "2m",
+                unread: true,
+                priority: true,
+                messages: [
+                  { id: "m1", author: "Sasha", time: "12:02", text: "Love the new overlay!", kind: "" },
+                  { id: "m2", author: "Host", time: "12:03", text: "Thanks! Anything else you'd like to see?", kind: "" },
+                ],
+              },
+              {
+                id: "t2",
+                name: "Kai Vega",
+                username: "kai.vega",
+                preview: "Can you shout out the discord?",
+                count: 7,
+                lastSeen: "5m",
+                unread: false,
+                priority: false,
+                messages: [
+                  { id: "m3", author: "Kai", time: "11:57", text: "Can you shout out the discord?", kind: "" },
+                  { id: "m4", author: "Host", time: "11:58", text: "Got you. Dropping it now.", kind: "" },
+                ],
+              },
+              {
+                id: "t3",
+                name: "Milo Tian",
+                username: "milo.t",
+                preview: "Gift train is heating up!",
+                count: 4,
+                lastSeen: "8m",
+                unread: true,
+                priority: false,
+                messages: [
+                  { id: "m5", author: "Milo", time: "11:52", text: "Gift train is heating up!", kind: "msgGift" },
+                  { id: "m6", author: "Host", time: "11:53", text: "Let's go! Thank you.", kind: "" },
+                ],
+              },
+            ],
+            rawFeed: [
+              { id: "r1", type: "Comment", summary: "@host Can you explain the prize?", user: "viewer123", time: "12:05" },
+              { id: "r2", type: "Gift", summary: "Rose x1", user: "sasha.gray", time: "12:04" },
+              { id: "r3", type: "Share", summary: "Shared to 3 friends", user: "kai.vega", time: "12:03" },
+            ],
+          },
+        };
+      },
+      computed: {
+        filteredThreads() {
+          return this.store.threads
+            .filter((thread) => {
+              if (this.store.filters.thread === "unread") return thread.unread;
+              if (this.store.filters.thread === "priority") return thread.priority;
+              return true;
+            })
+            .filter((thread) => {
+              if (!this.store.filters.search) return true;
+              const haystack = `${thread.name} ${thread.username} ${thread.preview}`.toLowerCase();
+              return haystack.includes(this.store.filters.search.toLowerCase());
+            });
+        },
+        activeThread() {
+          return this.store.threads.find((thread) => thread.id === this.store.activeThreadId) || null;
+        },
+        filteredRawFeed() {
+          return this.store.rawFeed.filter((item) => {
+            if (item.type === "Comment") return this.store.filters.raw.showComments;
+            if (item.type === "Gift") return this.store.filters.raw.showGifts;
+            if (item.type === "Share") return this.store.filters.raw.showShares;
+            return true;
+          });
+        },
+      },
+      mounted() {
+        if (this.store.settings.autoConnect) {
+          this.store.connected = true;
+        }
+        if (this.store.threads.length) {
+          this.store.activeThreadId = this.store.threads[0].id;
+        }
+        this.updateStats();
+      },
+      methods: {
+        toggleConnection() {
+          this.store.connected = !this.store.connected;
+        },
+        openSettings() {
+          this.store.ui.settingsOpen = true;
+        },
+        closeSettings() {
+          this.store.ui.settingsOpen = false;
+        },
+        saveSettings(newSettings) {
+          this.store.settings = { ...newSettings };
+          this.store.ui.settingsOpen = false;
+        },
+        selectThread(threadId) {
+          this.store.activeThreadId = threadId;
+          const thread = this.store.threads.find((item) => item.id === threadId);
+          if (thread) {
+            thread.unread = false;
+          }
+          this.updateStats();
+        },
+        updateThreadFilter(filter) {
+          this.store.filters.thread = filter;
+        },
+        updateSearch(value) {
+          this.store.filters.search = value;
+        },
+        updateRawFilter(key) {
+          this.store.filters.raw[key] = !this.store.filters.raw[key];
+        },
+        seedDemo() {
+          const id = `t${Date.now()}`;
+          this.store.threads.unshift({
+            id,
+            name: "Demo Viewer",
+            username: "demo.viewer",
+            preview: "This is a new seeded message.",
+            count: 1,
+            lastSeen: "now",
+            unread: true,
+            priority: false,
+            messages: [
+              { id: `m-${Date.now()}`, author: "Demo", time: "now", text: "This is a new seeded message.", kind: "" },
+            ],
+          });
+          this.store.rawFeed.unshift({
+            id: `r-${Date.now()}`,
+            type: "Comment",
+            summary: "Demo message inserted.",
+            user: "demo.viewer",
+            time: "now",
+          });
+          this.store.activeThreadId = id;
+          this.store.stats.totalEvents += 1;
+          this.updateStats();
+        },
+        updateStats() {
+          const threads = this.store.threads;
+          this.store.stats.activeThreads = threads.length;
+          this.store.stats.unreadThreads = threads.filter((thread) => thread.unread).length;
+          this.store.stats.priorityThreads = threads.filter((thread) => thread.priority).length;
+          this.store.stats.totalMessages = threads.reduce((acc, thread) => acc + thread.count, 0);
+          this.store.stats.totalEvents = this.store.rawFeed.length;
+        },
+        ingestEvent(event) {
+          console.log("Hook live events here:", event);
+        },
+      },
+    }).mount("#app");
+  </script>
+</body>
+</html>

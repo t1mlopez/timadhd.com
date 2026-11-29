@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TikTok Live Dashboard</title>
+  <style>
+    body {
+      margin: 0;
+      height: 100vh;
+      font-family: sans-serif;
+      background-color: #121212;
+      color: #eee;
+      display: grid;
+      grid-template-rows: 10vh 90vh;
+    }
+
+    .control-bar {
+      background: #1c1c1c;
+      color: #eee;
+      display: flex;
+      align-items: center;
+      padding: 10px;
+      box-sizing: border-box;
+      border-bottom: 1px solid #333;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .controls input {
+      padding: 5px;
+      border-radius: 4px;
+      border: none;
+    }
+
+    .font-controls button {
+      margin-right: 5px;
+      background: #333;
+      color: #fff;
+      border: none;
+      padding: 3px 6px;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+
+    .font-controls button:hover {
+      background: #555;
+    }
+
+    .dashboard {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 10px;
+      padding: 10px;
+      box-sizing: border-box;
+      overflow: hidden;
+    }
+
+    .column {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      overflow: hidden;
+    }
+
+    .widget {
+      background-color: #1e1e1e;
+      border: 1px solid #444;
+      border-radius: 6px;
+      padding: 5px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      flex: 1;
+    }
+
+    .widget iframe {
+      flex-grow: 1;
+      width: 100%;
+      border: none;
+    }
+
+    .header {
+      font-size: 1rem;
+      margin: 0 0 5px 0;
+      color: #fff;
+    }
+
+    .split-vertical {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      height: 100%;
+    }
+
+    .split-vertical .widget:first-child {
+      height: 50%;
+    }
+
+    .split-vertical .widget:last-child {
+      height: 50%;
+    }
+  </style>
+</head>
+<body>
+  <div class="control-bar">
+    <div class="controls">
+      <input type="text" id="cidInput" placeholder="Enter Channel ID"  />
+      <button onclick="updateWidgets()">Load</button>
+      <div class="font-controls">
+        <button onclick="setChatFontSize(16)">Small</button>
+        <button onclick="setChatFontSize(24)">Medium</button>
+        <button onclick="setChatFontSize(32)">Large</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="dashboard">
+    <!-- Column 1: Live Chat -->
+    <div class="column">
+      <div class="widget">
+        <div class="header">Live Chat</div>
+        <iframe id="chatFrame"></iframe>
+      </div>
+    </div>
+
+    <!-- Column 2: Activity Feed -->
+    <div class="column">
+      <div class="widget">
+        <div class="header">Activity Feed</div>
+        <iframe id="activityFeed"></iframe>
+      </div>
+    </div>
+
+    <!-- Column 3: Top Likers and Gifters -->
+    <div class="column split-vertical">
+      <div class="widget">
+        <div class="header">Top Likers</div>
+        <iframe id="topLikers"></iframe>
+      </div>
+      <div class="widget">
+        <div class="header">Top Gifters</div>
+        <iframe id="topGifters"></iframe>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const urlParams = new URLSearchParams(window.location.search);
+    const initialCID = urlParams.get('cid') || '';
+    document.getElementById('cidInput').value = initialCID;
+
+    function updateWidgets() {
+      const cid = document.getElementById('cidInput').value || '0000000';
+      setChatFontSize(24, cid);
+      document.getElementById('topLikers').src = `https://tikfinity.zerody.one/widget/topliker?cid=${cid}`;
+      document.getElementById('activityFeed').src = `https://tikfinity.zerody.one/widget/activity-feed?cid=${cid}&did=2`;
+      document.getElementById('topGifters').src = `https://tikfinity.zerody.one/widget/topgifter?cid=${cid}`;
+    }
+
+    function setChatFontSize(size, cidOverride = null) {
+      const cid = cidOverride || document.getElementById('cidInput').value || '0000000';
+      document.getElementById('chatFrame').src = `https://tikfinity.zerody.one/widget/chat?cid=${cid}&fontsize=${size}`;
+    }
+
+    // Load default
+    updateWidgets();
+  </script>
+</body>
+</html>

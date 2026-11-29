@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Tikfinity Panel</title>
+
+<style>
+  body { margin:0; background:#0b1a2b; color:#f4f0ec; font-family:Arial; }
+
+  #container {
+    display:flex; height:100vh; width:100vw;
+    gap:6px; padding:6px; box-sizing:border-box;
+  }
+
+  iframe { border:none; background:black; }
+
+  .layout-3 iframe { width:33.33%; height:100%; }
+
+  .split, .split-reverse {
+    display:flex; width:100%;
+  }
+
+  .left, .right { width:50%; display:flex; flex-direction:column; }
+
+  .left iframe, .right iframe { height:50%; }
+
+  .left.single iframe, .right.single iframe {
+    height:100%; width:100%;
+  }
+
+  .two-horizontal iframe { width:50%; height:100%; }
+  .two-vertical { display:flex; flex-direction:column; width:100%; }
+  .two-vertical iframe { height:50%; }
+
+  #lightbox {
+    position:fixed; inset:0; background:rgba(0,0,0,0.85);
+    display:none; align-items:center; justify-content:center;
+  }
+
+  #panel {
+    background:#fff; color:#000; padding:20px;
+    border-radius:10px; width:320px;
+  }
+
+  input, select, button {
+    width:100%; margin-bottom:10px; padding:6px;
+  }
+
+  button:disabled { opacity:.4; cursor:not-allowed; }
+
+  .advanced { display:none; border-top:1px solid #ccc; padding-top:10px; }
+
+  .advanced-toggle {
+    cursor:pointer; font-weight:bold;
+    text-align:center; padding:8px;
+    background:#eee; border-radius:6px;
+  }
+</style>
+</head>
+
+<body>
+
+<div id="container"></div>
+
+<div id="lightbox">
+  <div id="panel">
+
+    <label>CID</label>
+    <input id="cidInput" type="text" inputmode="numeric" placeholder="Enter CID"/>
+
+    <label>Layout</label>
+    <select id="layoutSelect">
+      <option value="3">3 Side-by-Side</option>
+      <option value="split">1 Left + 2 Right</option>
+      <option value="split-reverse">2 Left + 1 Right</option>
+      <option value="two-horizontal">2 Side-by-Side</option>
+      <option value="two-vertical">2 Stacked</option>
+    </select>
+
+    <div class="advanced-toggle" id="advancedToggle">Advanced Settings ▼</div>
+
+    <div class="advanced" id="advancedSection">
+      <label>Panel 1 DID</label>
+      <select id="did1"><option>1</option><option>2</option><option>3</option></select>
+
+      <label>Panel 2 DID</label>
+      <select id="did2"><option>1</option><option>2</option><option>3</option></select>
+
+      <div id="panel3Wrapper">
+        <label>Panel 3 DID</label>
+        <select id="did3"><option>1</option><option>2</option><option>3</option></select>
+      </div>
+
+      <button id="clearBtn">Clear Settings</button>
+    </div>
+
+    <button id="loadBtn" disabled>Load</button>
+
+  </div>
+</div>
+
+<script>
+const container = document.getElementById("container");
+const cidInput = document.getElementById("cidInput");
+const did1 = document.getElementById("did1");
+const did2 = document.getElementById("did2");
+const did3 = document.getElementById("did3");
+const layoutSelect = document.getElementById("layoutSelect");
+const loadBtn = document.getElementById("loadBtn");
+const panel3Wrapper = document.getElementById("panel3Wrapper");
+
+// ----------------------
+// Helpers
+// ----------------------
+function getParams() {
+  const p = new URLSearchParams(window.location.search);
+  return Object.fromEntries(p.entries());
+}
+
+function usesTwoPanels(layout) {
+  return layout === "two-horizontal" || layout === "two-vertical";
+}
+
+// ----------------------
+// Preset
+// ----------------------
+function applyPresetRedirect() {
+  const p = getParams();
+  if (p.cid) return;
+
+  if (p.me === "tim") {
+    window.location.replace(
+      "?cid=1641860&did1=1&did2=2&did3=3&layout=split"
+    );
+  }
+}
+
+// ----------------------
+// Render
+// ----------------------
+function widgetURL(cid, did) {
+  return `https://tikfinity.zerody.one/widget/activity-feed?cid=${cid}&did=${did}`;
+}
+
+function frame(cid, did) {
+  const f = document.createElement("iframe");
+  f.src = widgetURL(cid, did);
+  return f;
+}
+
+function render(s) {
+  container.innerHTML = "";
+
+  const f1 = frame(s.cid, s.did1);
+  const f2 = frame(s.cid, s.did2);
+  const f3 = frame(s.cid, s.did3);
+
+  if (s.layout === "3") {
+    container.className = "layout-3";
+    container.append(f1,f2,f3);
+  }
+
+  if (s.layout === "split") {
+    const wrap = document.createElement("div");
+    wrap.className = "split";
+
+    const left = document.createElement("div");
+    left.className = "left single";
+    left.appendChild(f1);
+
+    const right = document.createElement("div");
+    right.className = "right";
+    right.append(f2,f3);
+
+    wrap.append(left,right);
+    container.appendChild(wrap);
+  }
+
+  if (s.layout === "split-reverse") {
+    const wrap = document.createElement("div");
+    wrap.className = "split-reverse";
+
+    const left = document.createElement("div");
+    left.className = "left";
+    left.append(f1,f2);
+
+    const right = document.createElement("div");
+    right.className = "right single";
+    right.appendChild(f3);
+
+    wrap.append(left,right);
+    container.appendChild(wrap);
+  }
+
+  if (s.layout === "two-horizontal") {
+    container.className = "two-horizontal";
+    container.append(f1,f2);
+  }
+
+  if (s.layout === "two-vertical") {
+    const wrap = document.createElement("div");
+    wrap.className = "two-vertical";
+    wrap.append(f1,f2);
+    container.appendChild(wrap);
+  }
+}
+
+// ----------------------
+// UI logic
+// ----------------------
+function updateLoadState() {
+  loadBtn.disabled = cidInput.value.trim() === "";
+}
+
+function updateAdvancedVisibility() {
+  panel3Wrapper.style.display = usesTwoPanels(layoutSelect.value) ? "none" : "block";
+}
+
+// ----------------------
+// Events
+// ----------------------
+cidInput.addEventListener("input", () => {
+  cidInput.value = cidInput.value.replace(/\D/g,"");
+  updateLoadState();
+});
+
+layoutSelect.addEventListener("change", updateAdvancedVisibility);
+
+document.getElementById("advancedToggle").onclick = () => {
+  const sec = document.getElementById("advancedSection");
+  const open = sec.style.display === "block";
+  sec.style.display = open ? "none" : "block";
+};
+
+document.getElementById("clearBtn").onclick = () => {
+  localStorage.removeItem("tikfinitySettings");
+
+  cidInput.value = "";
+  did1.value="1"; did2.value="2"; did3.value="3";
+  layoutSelect.value="split";
+
+  updateLoadState();
+  updateAdvancedVisibility();
+};
+
+// ----------------------
+// ✅ LOAD BUTTON (UPDATED)
+// ----------------------
+loadBtn.onclick = () => {
+  const settings = {
+    cid: cidInput.value,
+    did1: did1.value,
+    did2: did2.value,
+    did3: did3.value,
+    layout: layoutSelect.value
+  };
+
+  // Save FIRST
+  try {
+    localStorage.setItem("tikfinitySettings", JSON.stringify(settings));
+  } catch (e) {
+    console.error("Save failed:", e);
+  }
+
+  // UX feedback
+  loadBtn.textContent = "Loading...";
+  loadBtn.disabled = true;
+
+  // Redirect
+  window.location.search = new URLSearchParams(settings).toString();
+};
+
+// ----------------------
+// Init
+// ----------------------
+function init() {
+  const p = getParams();
+  const saved = JSON.parse(localStorage.getItem("tikfinitySettings"));
+
+  if (p.cid) {
+    render({
+      cid:p.cid,
+      did1:p.did1,
+      did2:p.did2,
+      did3:p.did3,
+      layout:p.layout || "split"
+    });
+    return;
+  }
+
+  document.getElementById("lightbox").style.display="flex";
+
+  cidInput.value = saved?.cid || "";
+  did1.value = saved?.did1 || "1";
+  did2.value = saved?.did2 || "2";
+  did3.value = saved?.did3 || "3";
+  layoutSelect.value = saved?.layout || "split";
+
+  updateLoadState();
+  updateAdvancedVisibility();
+}
+
+applyPresetRedirect();
+init();
+</script>
+
+</body>
+</html>

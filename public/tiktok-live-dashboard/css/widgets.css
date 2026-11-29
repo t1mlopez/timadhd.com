@@ -1,0 +1,49 @@
+.widget { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; }
+.widget > header { padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--muted); display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.widget-body { padding: 12px; font-size: 13px; }
+.debug-log { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; list-style: none; padding: 0 0 4px 0; margin: 8px 0 0; }
+.scrollbox { display:block; width:100%; height: var(--chat-h); max-height: var(--chat-h); overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2); }
+.debug-log li { padding: 4px 0; border-bottom: 1px dashed rgba(255,255,255,.06); color: #d1f7c4; }
+
+.lb { list-style: none; margin: 0; padding: 0; }
+.lb li { display: grid; grid-template-columns: 1.4em minmax(0,1fr) auto; gap: 8px; padding: 6px 8px; border-bottom: 1px dashed rgba(255,255,255,.06); }
+.lb .lb-rank { color: var(--muted); }
+.lb .lb-name { color: var(--text); overflow: hidden; text-overflow: ellipsis; }
+.lb .lb-val { font-variant-numeric: tabular-nums; }
+
+.gift-list { list-style: none; margin: 0; padding: 0; }
+.gift-item { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: var(--panel-2); margin-bottom: 8px; cursor: pointer; transition: background-color .2s ease, box-shadow .2s ease, border-color .2s ease; }
+.gift-item .gift-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: center; }
+.gift-item .gift-user { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+.gift-item .gift-coins { font-variant-numeric: tabular-nums; font-weight: 600; }
+.gift-item .gift-timestamp { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.gift-item.fresh { background: rgba(50, 213, 131, 0.22); border-color: rgba(50,213,131,.35); }
+.gift-item.warn  { background: rgba(255, 204, 0, 0.22); border-color: rgba(255, 204, 0, .35); }
+.gift-item.stale { background: rgba(255, 71, 87, 0.20); border-color: rgba(255,71,87,.35); }
+.gift-item.ack   { background: var(--panel-2); border-color: var(--border); opacity: .95; }
+
+.widgets-top { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+@media (max-width: 900px) { .widgets-top { grid-template-columns: 1fr; } }
+
+.widget.chat{flex:1 1 auto; min-height:0; display:flex; flex-direction:column;}
+.widget.chat .widget-body{flex:1 1 auto; min-height:0; display:flex; flex-direction:column;}
+.widget.chat .scrollbox { }
+
+.widget:not(.chat) .scrollbox { }
+
+
+/* Recent Gifts owns its own scrollbar */
+.widget.recent .scrollbox { }
+
+/* Scroll ownership */
+.widget.chat .scrollbox{height:100%; max-height:100%; min-height:0; overflow:auto;}
+
+/* Non-chat widgets expand naturally */
+.widget:not(.chat):not(.recent) .scrollbox{height:auto; max-height:none; overflow:visible;}
+
+/* Recent Gifts gets its own scrollbox */
+.widget.recent .scrollbox{
+  height: var(--recent-h, 240px);
+  max-height: var(--recent-h, 240px);
+  overflow: auto;
+}

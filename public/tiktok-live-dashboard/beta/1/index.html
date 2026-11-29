@@ -1,0 +1,518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TikTok Live Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b0e13;
+      --panel: #11161f;
+      --panel-2: #0f141c;
+      --text: #e6eaf2;
+      --muted: #9aa7b4;
+      --accent-2: #2a6cff;
+      --border: #1e2633;
+      --sel-red: rgba(255, 71, 87, 0.2);
+      --unsel-green: rgba(50, 213, 131, 0.22);
+      --focus-blue: rgba(122,162,255,.12);
+      --c-username: #9aa7b4;
+      --c-comment: #e6eaf2;
+    }
+
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Ubuntu, Cantarell, Noto Sans, Helvetica, Arial;
+      background: var(--bg);
+      color: var(--text);
+    }
+
+    .layout { display: grid; grid-template-columns: var(--dash-w, 520px) 1fr; height: 100%; }
+    .app { display: grid; grid-template-rows: 1fr auto; height: 100%; border-right: 1px solid var(--border); min-height: 0; }
+    .main { display: contents; }
+    .questions-wrap { overflow: auto; min-height: 0; }
+
+    .widgets { display: flex; flex-direction: column; gap: 12px; padding: 12px; overflow-y: auto; }
+
+    .toolbar { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--border); background: rgba(255,255,255,0.02); }
+    .toolbar h1 { font-size: 16px; margin: 0; font-weight: 600; letter-spacing: .2px; }
+    .badge { padding: 2px 6px; border-radius: 999px; font-size: 11px; border: 1px solid var(--border); color: #111; background: #7dd3fc; opacity: .95; font-weight: 700; }
+    .badge.debug { color: #ff9; background: #3b3b00; }
+
+    .btn { appearance: none; border: 1px solid var(--border); color: var(--text); background: #111827; padding: 8px 10px; border-radius: 8px; cursor: pointer; font-size: 13px; }
+    .btn:hover { border-color: #2b3646; }
+    .btn.primary { background: var(--accent-2); border-color: #214ec9; }
+    .btn.ghost { background: transparent; }
+
+    .status { display: inline-flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+
+    .questions { list-style: none; margin: 0; padding: 0; font-family: ui-monospace, monospace; font-size: 14px; }
+    .questions li { display: grid; grid-template-columns: 120px minmax(0, 1fr) 40px; gap: 8px; align-items: center; border-bottom: 1px solid var(--border); padding: 6px 10px; cursor: pointer; white-space: nowrap; overflow: hidden; }
+    .questions li:hover { background: rgba(255,255,255,.02); }
+    .questions li.selected { background: var(--sel-red); border-bottom-color: rgba(255,71,87,.35); }
+    .questions li.unselected-flash { background: var(--unsel-green); border-bottom-color: rgba(50,213,131,.35); transition: background .6s ease; }
+    .questions li.focused { background: var(--focus-blue); border-bottom-color: rgba(122,162,255,.32); }
+    .questions li.selected.focused { box-shadow: inset 0 0 0 2px rgba(122,162,255,.45); }
+
+    .q-author { color: var(--c-username); overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
+    .q-text { color: var(--c-comment); overflow: hidden; text-overflow: ellipsis; font-size: 13px; }
+    .q-idx { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; font-size: 12px; }
+
+    .footer { border-top: 1px solid var(--border); padding: 8px 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; font-size: 12px; }
+    .kbd { border: 1px solid var(--border); border-bottom-width: 2px; padding: 1px 4px; border-radius: 4px; font-size: 11px; color: var(--muted); }
+
+    .widget { background: var(--panel); border: 1px solid var(--border); border-radius: 8px; }
+    .widget > header { padding: 10px 12px; border-bottom: 1px solid var(--border); font-size: 13px; color: var(--muted); display:flex; align-items:center; justify-content:space-between; gap:8px; }
+    .widget-body { padding: 12px; font-size: 13px; }
+    .debug-log { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 12px; list-style: none; padding: 0; margin: 8px 0 0; }
+    .scrollbox { display:block; width:100%; height: var(--chat-h, 320px); max-height: var(--chat-h, 320px); overflow: auto; border: 1px solid var(--border); border-radius: 8px; background: var(--panel-2); }
+    .debug-log li { padding: 4px 0; border-bottom: 1px dashed rgba(255,255,255,.06); color: #d1f7c4; }
+
+    /* Leaderboards */
+    .lb { list-style: none; margin: 0; padding: 0; }
+    .lb li { display: grid; grid-template-columns: 1.4em minmax(0,1fr) auto; gap: 8px; padding: 6px 8px; border-bottom: 1px dashed rgba(255,255,255,.06); }
+    .lb .lb-rank { color: var(--muted); }
+    .lb .lb-name { color: var(--text); overflow: hidden; text-overflow: ellipsis; }
+    .lb .lb-val { font-variant-numeric: tabular-nums; }
+
+    /* Recent Gifts styles */
+    .gift-list { list-style: none; margin: 0; padding: 0; }
+    .gift-item { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: var(--panel-2); margin-bottom: 8px; cursor: pointer; transition: background-color .2s ease, box-shadow .2s ease, border-color .2s ease; }
+    .gift-item .gift-row { display: grid; grid-template-columns: minmax(0,1fr) auto; gap: 8px; align-items: center; }
+    .gift-item .gift-user { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
+    .gift-item .gift-coins { font-variant-numeric: tabular-nums; font-weight: 600; }
+    .gift-item .gift-timestamp { font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .gift-item.fresh { background: rgba(50, 213, 131, 0.22); border-color: rgba(50,213,131,.35); }
+    .gift-item.warn  { background: rgba(255, 204, 0, 0.22); border-color: rgba(255, 204, 0, .35); }
+    .gift-item.stale { background: rgba(255, 71, 87, 0.20); border-color: rgba(255,71,87,.35); }
+    .gift-item.ack   { background: var(--panel-2); border-color: var(--border); opacity: .95; }
+
+    .widgets-top { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+    @media (max-width: 900px) { .widgets-top { grid-template-columns: 1fr; } }
+
+    /* Modal + form */
+    .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:20px;z-index:1000}
+    .modal-backdrop.show{display:flex}
+    .modal{width:min(820px,96vw);background:var(--panel);border:1px solid var(--border);border-radius:16px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.5)}
+    .modal-header,.modal-footer{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:var(--panel-2);border-bottom:1px solid var(--border)}
+    .modal-footer{border-top:1px solid var(--border);border-bottom:none}
+    .modal-title{font-size:14px;font-weight:600;letter-spacing:.2px}
+    .modal-body{padding:16px;display:grid;gap:12px}
+    .section-title{font-size:12px;text-transform:uppercase;color:var(--muted);letter-spacing:.12em;margin:8px 0 0}
+    .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+    .row{display:grid;gap:6px}
+    label{font-size:12px;color:var(--muted)}
+    input[type=text],input[type=password],select{width:100%;background:#0c1118;color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 10px;outline:none}
+    input::placeholder{color:#5b6a7a}
+    @media (max-width:760px){.grid-2,.grid-3{grid-template-columns:1fr}}
+
+    .toast{position:fixed;bottom:12px;right:12px;background:var(--panel);border:1px solid var(--border);padding:8px 10px;border-radius:8px;color:var(--text);opacity:0;pointer-events:none;transition:opacity .2s,transform .2s;transform:translateY(6px);font-size:12px}
+    .toast.show{opacity:1;transform:translateY(0)}
+    /* Header overlay (chroma key) */
+    :root { --key-color: #00ff00; --overlay-w: 420px; }
+    .page { display:grid; grid-template-rows: auto 1fr; height:100vh; }
+    .global-header{ display:grid; grid-template-columns: var(--overlay-w) 1fr; gap:12px; padding:12px; border-bottom:1px solid var(--border); background: rgba(255,255,255,.02); align-items:center; }
+    .overlay-box{ background: var(--key-color); border-radius:10px; padding:10px; display:flex; flex-direction:column; justify-content:center; min-height:100px; }
+    .overlay-box .ov-author{ font-size:14px; color:#fff; opacity:.9; line-height:1.2; margin-bottom:2px; }
+    .overlay-box .ov-text{ font-size:20px; font-weight:700; color:#fff; line-height:1.2; max-width:100%; }
+    .controls{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+    .controls .title{ font-size:16px; font-weight:600; margin-right:6px; }
+    @media (max-width:900px){ .global-header{ grid-template-columns: 1fr; } }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <header class="global-header">
+      <div class="overlay-box" id="overlay-box">
+        <div class="ov-author" id="ov-author"></div>
+        <div class="ov-text" id="ov-text"></div>
+      </div>
+      <div class="controls">
+        <h1 class="title">Question Dashboard</h1>
+        <span id="badge-debug" class="badge debug" style="display:none;">DEBUG</span>
+        <button id="btn-settings" class="btn">⚙ Settings</button>
+        <button id="btn-refresh" class="btn">↻ Refresh</button>
+        <span id="questions-meta" class="status">Questions: Idle</span>
+        <span class="status">UI Ready</span>
+      </div>
+    </header>
+    <div class="layout">
+    <!-- LEFT: Question Dashboard (fixed width) -->
+    $1
+      </div>
+
+      <div class="questions-wrap"><ul class="questions" id="questions"></ul></div>
+
+      <div class="footer">
+        <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+          <span class="kbd">↑/↓</span> Move <span class="kbd">Space/Enter</span> Toggle Select <span class="kbd">Esc</span> Clear
+        </div>
+        <div id="selection-info" class="status">No question selected</div>
+      </div>
+    </div>
+
+    <!-- RIGHT: Widgets Stack (auto width) -->
+    <aside class="widgets" id="widgets">
+      <div class="widgets-stack" id="widgets-stack">
+        <div class="widgets-top">
+          <section class="widget">
+            <header>
+              <span>Top Gifts</span>
+              <small class="status">Last 10</small>
+            </header>
+            <div class="widget-body">
+              <ol id="gifts-list" class="lb"></ol>
+            </div>
+          </section>
+          <section class="widget">
+            <header>
+              <span>Top Likers</span>
+              <small class="status">Last 10</small>
+            </header>
+            <div class="widget-body">
+              <ol id="likers-list" class="lb"></ol>
+            </div>
+          </section>
+          <section class="widget">
+            <header>
+              <span>Recent Gifts</span>
+              <small class="status">Click to acknowledge</small>
+            </header>
+            <div class="widget-body">
+              <div class="scrollbox"><ul id="recent-gifts" class="gift-list"></ul></div>
+            </div>
+          </section>
+        </div>
+        <section class="widget">
+          <header>
+            <span>Comments Stream</span>
+            <small id="comments-meta" class="status">Idle</small>
+          </header>
+          <div class="widget-body">
+            <div class="scrollbox"><ul id="comments-log" class="debug-log"></ul></div>
+          </div>
+        </section>
+        <section class="widget">
+          <header>
+            <span>Overlay Preview</span>
+            <small id="overlay-meta" class="status">Preview only</small>
+          </header>
+          <div class="widget-body">
+            <div id="overlay-current" class="status">(no active selection)</div>
+            <div class="scrollbox"><ul id="overlay-log" class="debug-log"></ul></div>
+          </div>
+        </section>
+        <section class="widget" id="debug-widget" style="display:none;">
+          <header>
+            <span>Debug Questions</span>
+            <small id="debug-meta" class="status">Idle</small>
+          </header>
+          <div class="widget-body">
+            <div class="scrollbox"><ul id="debug-log" class="debug-log"></ul></div>
+          </div>
+        </section>
+      </div>
+    </aside>
+  </div>
+  </div>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <!-- Settings Modal -->
+  <div id="backdrop" class="modal-backdrop" aria-hidden="true" role="dialog" aria-modal="true">
+    <div class="modal" role="document">
+      <div class="modal-header">
+        <div class="modal-title">Settings</div>
+        <button id="btn-close" class="btn ghost" aria-label="Close">✕</button>
+      </div>
+      <div class="modal-body">
+        <div>
+          <div class="section-title">APIs & Overlay</div>
+          <div class="grid-3">
+            <div class="row"><label for="api-qws">Questions WS</label><input id="api-qws" type="text" placeholder="wss://prod.example.com/questions" /></div>
+            <div class="row"><label for="api-cws">Comments WS</label><input id="api-cws" type="text" placeholder="wss://prod.example.com/comments" /></div>
+            <div class="row"><label for="api-ows">Overlay WS</label><input id="api-ows" type="text" placeholder="wss://prod.example.com/overlay" /></div>
+            <div class="row"><label for="api-oroom">Overlay Room</label><input id="api-oroom" type="text" placeholder="overlay" /></div>
+            <div class="row"><label for="overlay-enable"><input id="overlay-enable" type="checkbox" style="margin-right:8px;">Enable Overlay Output</label></div>
+          </div>
+        </div>
+        <div>
+          <div class="section-title">WebSocket (Legacy/Alt)</div>
+          <div class="grid-3">
+            <div class="row"><label for="ws-url">Server URL</label><input id="ws-url" type="text" placeholder="ws://localhost:8080"></div>
+            <div class="row"><label for="ws-room">Room / Channel</label><input id="ws-room" type="text" placeholder="default"></div>
+            <div class="row"><label for="ws-token">Auth Token (optional)</label><input id="ws-token" type="password" placeholder="••••••••"></div>
+          </div>
+        </div>
+        <div>
+          <div class="section-title">Display</div>
+          <div class="grid-3">
+            <div class="row"><label for="dash-width">Dashboard Width (px)</label><input id="dash-width" type="text" placeholder="520" /></div>
+            <div class="row"><label for="feed-height">Feed Height (% of screen)</label><input id="feed-height" type="text" placeholder="78" /></div>
+            <div class="row"><label for="chat-height">Chat Height (px)</label><input id="chat-height" type="text" placeholder="320" /></div>
+            <div class="row"><label for="line-height">Line Height</label><select id="line-height"><option value="1.2">Compact</option><option value="1.5">Cozy</option><option value="1.8">Roomy</option></select></div>
+            <div class="row"><label for="font-size">Font Size</label><select id="font-size"><option value="13">13</option><option value="14">14</option><option value="16">16</option><option value="18">18</option></select></div>
+            <div class="row"><label for="overlay-width">Overlay Box Width (px)</label><input id="overlay-width" type="text" placeholder="420" /></div>
+            <div class="row"><label for="key-color">Chroma Key</label><select id="key-color"><option value="green">Green</option><option value="blue">Blue</option></select></div>
+            <div class="row"><label for="key-hex">Custom Key Hex (optional)</label><input id="key-hex" type="text" placeholder="#00ff00" /></div>
+          </div>
+        </div>
+        <div>
+          <div class="section-title">Colors (hex)</div>
+          <div class="grid-3">
+            <div class="row"><label for="c-username">Username</label><input id="c-username" type="text" value="#9aa7b4"></div>
+            <div class="row"><label for="c-comment">Comment</label><input id="c-comment" type="text" value="#e6eaf2"></div>
+            <div class="row"><label for="c-bg">Background</label><input id="c-bg" type="text" value="#0b0e13"></div>
+            <div class="row"><label for="c-selector">Selector (focus)</label><input id="c-selector" type="text" value="#7aa2ff"></div>
+            <div class="row"><label for="c-active">Active (selected)</label><input id="c-active" type="text" value="#ff4757"></div>
+            <div class="row"><label for="c-complete">Completed (unselect flash)</label><input id="c-complete" type="text" value="#32d583"></div>
+          </div>
+        </div>
+        <div>
+          <div class="section-title">Beta</div>
+          <div class="grid-3">
+            <div class="row"><label for="debug-beta"><input id="debug-beta" type="checkbox" style="margin-right:8px;">Simulate Questions</label></div>
+            <div class="row"><label for="debug-comments"><input id="debug-comments" type="checkbox" style="margin-right:8px;">Simulate Comments</label></div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-copy" class="btn">Copy Link</button>
+        <button id="btn-save" class="btn primary">Save (Update URL)</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  /*
+  ==============================================================================
+  ARCHITECTURE & EVENT CONTRACT (v1)
+  ------------------------------------------------------------------------------
+  Modules publish/subscribe via a single EventTarget `Bus`.
+
+  Event names and payloads (detail):
+  - config:loaded        { config }
+  - config:changed       { config }
+  - ws:status            { channel: 'questions'|'comments'|'overlay', status: 'connecting'|'open'|'closed'|'error'|'reconnect', url, in:ms }
+  - questions:set        { items:[{author,text}] }
+  - questions:append     { item:{author,text} }
+  - selection:changed    { selectedIndex, item|null }
+  - comments:message     { author, text }
+  - gifts:update         { user, coins:Number }
+  - likes:update         { user, count:Number }
+  - overlay:emit         { action:'select'|'clear', payload }
+
+  WebSocket message schema (preferred):
+  - From server → client
+      { type:'questions', items:[{author,text}] }
+      { type:'question',  item:{author,text} }
+      { type:'comment',   author, text }
+      { type:'gift',      user:{name}, coins }
+      { type:'like',      user:{name}, count }
+  - To server (overlay)
+      { type:'overlay', action:'select'|'clear', room, payload }
+
+  SDK (window.DashboardSDK):
+    on(evt,fn)  off(evt,fn)  emit(evt,detail)
+    getConfig() setConfig(partial)   // setConfig updates URL + emits config:changed
+  ==============================================================================
+  */
+  (function(){
+    // ---------------- Core Bus & Utils ----------------
+    const Bus = new EventTarget();
+    const on = (t,fn)=>Bus.addEventListener(t,fn);
+    const off = (t,fn)=>Bus.removeEventListener(t,fn);
+    const emit = (t,detail)=>Bus.dispatchEvent(new CustomEvent(t,{detail}));
+    const $ = (id) => document.getElementById(id);
+    const escapeHtml = (s)=>String(s??'').replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[m]));
+    const truthy=(v)=>{const s=String(v||'').trim().toLowerCase();return s==='1'||s==='yes'||s==='on'||s==='true'||s.startsWith('true')||s==='truel';};
+    const validHex=(v,fb)=>{if(!v)return fb;v=v.trim();return /^#?[0-9a-fA-F]{6}$/.test(v)?(v[0]==='#'?v:'#'+v):fb;};
+    const rgba=(hex,a)=>{hex=validHex(hex,null);if(!hex)return null;const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);return`rgba(${r},${g},${b},${a})`;};
+    const px=(v,fb)=>{const n=parseInt(String(v||'').trim(),10);return Number.isFinite(n)&&n>240?n:fb;};
+    const pc=(v,fb)=>{const n=parseInt(String(v||'').trim(),10);if(!Number.isFinite(n))return fb;return Math.min(100,Math.max(10,n));};
+
+    // ---------------- Config Service ----------------
+    const Config = (function(){
+      const els={
+        qws: $('api-qws'), cws: $('api-cws'), ows: $('api-ows'), oroom: $('api-oroom'), overlayEnable: $('overlay-enable'),
+        url: $('ws-url'), room: $('ws-room'), token: $('ws-token'),
+        lineHeight: $('line-height'), fontSize: $('font-size'), dashWidth: $('dash-width'), chatHeight: $('chat-height'), feedHeight: $('feed-height'),
+        overlayWidth: $('overlay-width'), keyColor: $('key-color'), keyHex: $('key-hex'),
+        cUser: $('c-username'), cComment: $('c-comment'), cBg: $('c-bg'), cSel: $('c-selector'), cAct: $('c-active'), cComp: $('c-complete'),
+        debugQ: $('debug-beta'), debugC: $('debug-comments'),
+        // chrome
+        open: $('btn-settings'), close: $('btn-close'), save: $('btn-save'), copy: $('btn-copy'), refresh: $('btn-refresh'), backdrop: $('backdrop')
+      };
+      const params=()=>new URLSearchParams(location.search);
+      function read(){ const p=params(); return {
+        qws:p.get('qws')||'', cws:p.get('cws')||'', ows:p.get('ows')||'', oroom:p.get('oroom')||'overlay', overlay:truthy(p.get('overlay')),
+        ws:p.get('ws')||'ws://localhost:8080', room:p.get('room')||'default', token:p.get('token')||'',
+        lh:p.get('lh')||'1.5', fs:p.get('fs')||'14', dw:px(p.get('dw'),520), ch:px(p.get('ch'),320), fh:pc(p.get('fh'),78), ow:px(p.get('ow'),420), key:(p.get('key')||'green'), keyhex:validHex(p.get('keyhex'),''),
+        userc:validHex(p.get('userc'),'#9aa7b4'), commentc:validHex(p.get('commentc'),'#e6eaf2'), bgc:validHex(p.get('bgc'),'#0b0e13'),
+        selectc:validHex(p.get('selectc'),'#7aa2ff'), activec:validHex(p.get('activec'),'#ff4757'), completec:validHex(p.get('completec'),'#32d583'),
+        debug:truthy(p.get('debug')), debugc:truthy(p.get('debugc'))
+      }; }
+      function write(cfg){ const p=new URLSearchParams();
+        p.set('qws',cfg.qws||''); p.set('cws',cfg.cws||''); p.set('ows',cfg.ows||''); p.set('oroom',cfg.oroom||'overlay'); p.set('overlay',cfg.overlay?'true':'false');
+        p.set('ws',cfg.ws||'ws://localhost:8080'); p.set('room',cfg.room||'default'); p.set('token',cfg.token||'');
+        p.set('lh',cfg.lh||'1.5'); p.set('fs',cfg.fs||'14'); p.set('dw',String(px(cfg.dw,520))); p.set('ch',String(px(cfg.ch,320))); p.set('fh',String(pc(cfg.fh,78)));
+        p.set('ow', String(px(cfg.ow,420)));
+        p.set('key', cfg.key||'green');
+        p.set('keyhex', cfg.keyhex||'');
+        p.set('userc',cfg.userc); p.set('commentc',cfg.commentc); p.set('bgc',cfg.bgc); p.set('selectc',cfg.selectc); p.set('activec',cfg.activec); p.set('completec',cfg.completec);
+        p.set('debug',cfg.debug?'true':'false'); p.set('debugc',cfg.debugc?'true':'false');
+        history.replaceState(null,'',location.pathname+'?'+p.toString());
+      }
+      function hydrate(){ const c=read(); const e=els;
+        e.qws.value=c.qws; e.cws.value=c.cws; e.ows.value=c.ows; e.oroom.value=c.oroom; e.overlayEnable.checked=c.overlay;
+        e.url.value=c.ws; e.room.value=c.room; e.token.value=c.token;
+        e.lineHeight.value=c.lh; e.fontSize.value=c.fs; e.dashWidth.value=String(c.dw); e.chatHeight.value=String(c.ch); e.feedHeight.value=String(c.fh); e.overlayWidth.value=String(c.ow); e.keyColor.value=c.key; e.keyHex.value=c.keyhex||'';
+        e.cUser.value=c.userc; e.cComment.value=c.commentc; e.cBg.value=c.bgc; e.cSel.value=c.selectc; e.cAct.value=c.activec; e.cComp.value=c.completec;
+        e.debugQ.checked=c.debug; e.debugC.checked=c.debugc; return c;
+      }
+      function applyThemeLayout(c){
+        document.documentElement.style.setProperty('--c-username', c.userc);
+        document.documentElement.style.setProperty('--c-comment',  c.commentc);
+        document.documentElement.style.setProperty('--bg', c.bgc);
+        document.documentElement.style.setProperty('--focus-blue', rgba(c.selectc,.12)||'rgba(122,162,255,.12)');
+        document.documentElement.style.setProperty('--sel-red', rgba(c.activec,.20)||'rgba(255,71,87,.20)');
+        document.documentElement.style.setProperty('--unsel-green', rgba(c.completec,.22)||'rgba(50,213,131,.22)');
+        document.getElementById('questions').style.lineHeight=c.lh;
+        document.getElementById('questions').style.fontSize=c.fs+'px';
+        document.documentElement.style.setProperty('--dash-w', c.dw+'px');
+        document.documentElement.style.setProperty('--chat-h', c.ch+'px');
+        document.documentElement.style.setProperty('--overlay-w', (c.ow||420)+'px');
+        const _key = (c.keyhex && c.keyhex.length) ? c.keyhex : ((String(c.key||'green').toLowerCase()==='blue') ? '#0000ff' : '#00ff00');
+        document.documentElement.style.setProperty('--key-color', _key);
+      }
+      function open(){ hydrate(); els.backdrop.classList.add('show'); els.backdrop.setAttribute('aria-hidden','false'); }
+      function close(){ els.backdrop.classList.remove('show'); els.backdrop.setAttribute('aria-hidden','true'); }
+      function save(){ const c={
+        qws:els.qws.value, cws:els.cws.value, ows:els.ows.value, oroom:els.oroom.value, overlay:els.overlayEnable.checked,
+        ws:els.url.value, room:els.room.value, token:els.token.value,
+        lh:els.lineHeight.value, fs:els.fontSize.value, dw:els.dashWidth.value, ch:els.chatHeight.value, fh:els.feedHeight.value, ow:els.overlayWidth.value,
+        userc:els.cUser.value, commentc:els.cComment.value, bgc:els.cBg.value, selectc:els.cSel.value, activec:els.cAct.value, completec:els.cComp.value,
+        key:els.keyColor.value, keyhex:els.keyHex.value,
+        debug:els.debugQ.checked, debugc:els.debugC.checked
+      }; write(c); emit('config:changed',{config:c}); return c; }
+      function initDefaultsIfEmpty(){ if(!location.search){ const c={
+        qws:'', cws:'', ows:'', oroom:'overlay', overlay:false,
+        ws:'ws://localhost:8080', room:'default', token:'',
+        lh:'1.5', fs:'14', dw:520, ch:320, fh:78, ow:420,
+        userc:'#9aa7b4', commentc:'#e6eaf2', bgc:'#0b0e13', selectc:'#7aa2ff', activec:'#ff4757', completec:'#32d583',
+        debug:false, debugc:false, key:'green', keyhex:''
+      }; write(c); }
+      }
+      function wire(){ els.open.addEventListener('click',open); els.close.addEventListener('click',close);
+        els.save.addEventListener('click',()=>{ save(); close(); });
+        els.copy.addEventListener('click',()=>{ save(); navigator.clipboard.writeText(location.href).catch(()=>{}); });
+        els.refresh.addEventListener('click',()=>{ const c=read(); applyThemeLayout(c); emit('config:changed',{config:c}); });
+      }
+      return { read, write, hydrate, save, open, close, wire, initDefaultsIfEmpty, applyThemeLayout };
+    })();
+
+    // ---------------- Store (Questions + Selection) ----------------
+    const Store = (function(){
+      let questions=[]; let selected=-1; let focus=-1;
+      function set(items){ questions=(items||[]).map(q=>({author:q.author||'', text:q.text||q.body||q.title||String(q)})); emit('questions:set',{items:questions.slice()}); render(); }
+      function add(item){ questions.push({author:item.author||'', text:item.text||item.body||item.title||String(item)}); if(questions.length>200) questions.shift(); emit('questions:append',{item:questions[questions.length-1]}); render(); }
+      function select(idx){ if(idx===selected){ const prev=questions[idx]; selected=-1; render(true); emit('selection:changed',{selectedIndex:-1,item:null,last:prev}); return; } selected=idx; render(); emit('selection:changed',{selectedIndex:idx,item:questions[idx]}); }
+      function move(delta){ const n=questions.length; if(!n) return; focus=Math.max(0,Math.min(n-1, (focus<0?0:focus+delta))); scrollIntoView(focus); render(); }
+      function scrollIntoView(i){ const li=document.querySelector(`[data-idx="${i}"]`); if(li) li.scrollIntoView({block:'nearest'}); }
+      function render(unselectFlash){ const ul=$('questions'); ul.innerHTML=''; questions.forEach((q,i)=>{ const li=document.createElement('li'); li.dataset.idx=i; li.tabIndex=0; li.innerHTML=`<div class="q-author" title="${escapeHtml(q.author)}">${escapeHtml(q.author)}</div><div class="q-text" title="${escapeHtml(q.text)}">${escapeHtml(q.text)}</div><div class="q-idx">${String(i+1).padStart(2,'0')}</div>`; if(i===selected) li.classList.add('selected'); if(i===focus) li.classList.add('focused'); li.addEventListener('mousedown',()=>{ focus=i; render(); }); li.addEventListener('click',(e)=>{ select(Number(e.currentTarget.dataset.idx)); emit('user:manual-select',{}); }); ul.appendChild(li); }); if(selected<0 && unselectFlash && typeof focus==='number'){ const li=document.querySelector(`[data-idx="${focus}"]`); if(li){ li.classList.add('unselected-flash'); setTimeout(()=>li.classList.remove('unselected-flash'),600); } } const info=$('selection-info'); info.textContent= selected>=0?`Selected: ${questions[selected]?.text||''}`:'No question selected'; }
+      function getSelected(){ return selected>=0?questions[selected]:null; }
+      function api(){ return { set, add, select, move, getSelected }; }
+      return api();
+    })();
+
+    // ---------------- WebSocket Layer ----------------
+    const WS = (function(){
+      let q=null,c=null,o=null; let rq=0, rc=0, ro=0; const MAX=30000;
+      const safeClose = s=>{ try{ if(s) s.close(); }catch(_){} };
+      function connectQuestions(url, room, token){ safeClose(q); emit('ws:status',{channel:'questions',status:'connecting',url}); if(!url) return;
+        try{ q=new WebSocket(url); q.addEventListener('open',()=>{ rq=0; emit('ws:status',{channel:'questions',status:'open',url}); try{ q.send(JSON.stringify({type:'hello',room,token:token||undefined})); }catch(_){} }); q.addEventListener('message',(ev)=>{ try{ const m=JSON.parse(ev.data); if(m.type==='questions'&&Array.isArray(m.items)) Store.set(m.items); else if(m.type==='question'&&m.item) Store.add(m.item); }catch(_){/* ignore */} }); q.addEventListener('close',()=>reconnect('questions',()=>connectQuestions(url,room,token),++rq)); q.addEventListener('error',()=>reconnect('questions',()=>connectQuestions(url,room,token),++rq)); }catch(_){ reconnect('questions',()=>connectQuestions(url,room,token),++rq); }
+      }
+      function connectComments(url, room, token){ safeClose(c); if(!url){ emit('ws:status',{channel:'comments',status:'closed'}); return; }
+        try{ c=new WebSocket(url); c.addEventListener('open',()=>{ rc=0; emit('ws:status',{channel:'comments',status:'open',url}); try{ c.send(JSON.stringify({type:'hello',room,token:token||undefined})); }catch(_){} }); c.addEventListener('message',(ev)=>{ try{ const m=JSON.parse(ev.data); if(m.type==='comment'||m.comment||typeof m==='string'){ const author=m.author||m.comment?.author||'user'; const text=m.text||m.comment?.text||String(m.body||m)||''; emit('comments:message',{author,text}); } if(m.type==='gift'||m.event==='gift'||m.gift){ const u=m.user?.name||m.username||m.author||m.gift?.user||'user'; const coins=m.coins??m.value??m.gift?.coins??m.gift?.diamond_count??0; emit('gifts:update',{user:u,coins:Number(coins)||0}); } if(m.type==='like'||m.event==='like'||m.like){ const u=m.user?.name||m.username||m.author||m.like?.user||'user'; const count=m.count??m.like_count??m.like?.count??1; emit('likes:update',{user:u,count:Number(count)||1}); } }catch(_){/* ignore */} }); c.addEventListener('close',()=>reconnect('comments',()=>connectComments(url,room,token),++rc)); c.addEventListener('error',()=>reconnect('comments',()=>connectComments(url,room,token),++rc)); }catch(_){ reconnect('comments',()=>connectComments(url,room,token),++rc); }
+      }
+      function connectOverlay(url, room, token){ safeClose(o); if(!url){ emit('ws:status',{channel:'overlay',status:'closed'}); return; }
+        try{ o=new WebSocket(url); o.addEventListener('open',()=>{ ro=0; emit('ws:status',{channel:'overlay',status:'open',url}); try{ o.send(JSON.stringify({type:'hello',room,token:token||undefined})); }catch(_){} }); o.addEventListener('close',()=>reconnect('overlay',()=>connectOverlay(url,room,token),++ro)); o.addEventListener('error',()=>reconnect('overlay',()=>connectOverlay(url,room,token),++ro)); }catch(_){ reconnect('overlay',()=>connectOverlay(url,room,token),++ro); }
+      }
+      function reconnect(channel,fn,retry){ const delay=Math.min(MAX,1000*Math.pow(2,Math.min(6,retry))); emit('ws:status',{channel,status:'reconnect',in:delay}); setTimeout(fn,delay); }
+      function sendOverlay(action,payload){ try{ if(o&&o.readyState===1) o.send(JSON.stringify({type:'overlay',action,room:Config.read().oroom,payload})); }catch(_){/* ignore */} }
+      function apply(cfg){ connectQuestions(cfg.qws||cfg.ws, cfg.room, cfg.token); connectComments(cfg.cws, cfg.room, cfg.token); if(cfg.overlay) connectOverlay(cfg.ows, cfg.oroom, cfg.token); }
+      return { apply, sendOverlay };
+    })();
+
+    // ---------------- UI Components ----------------
+    (function Toolbar(){ const dbg=$('badge-debug'), qm=$('questions-meta'); on('user:manual-select',()=>{ pauseUntil=Date.now()+10000; });
+      on('config:changed',({detail:{config:c}})=>{ dbg.style.display=c.debug?'inline-block':'none'; Config.applyThemeLayout(c); WS.apply(c); emit('config:loaded',{config:c}); }); on('ws:status',({detail:d})=>{ if(d.channel==='questions'){ if(d.status==='connecting') qm.textContent=`Connecting: ${d.url||''}`; else if(d.status==='open') qm.textContent=`Connected: ${d.url||''}`; else if(d.status==='reconnect') qm.textContent=`Reconnecting in ${Math.round((d.in||0)/1000)}s`; else if(d.status==='closed') qm.textContent='Questions: Closed'; else if(d.status==='error') qm.textContent='Questions: Error'; } }); })();
+
+    (function QuestionsUI(){ function key(e){ const n=document.getElementById('questions').children.length; if(!n) return; if(e.key==='ArrowDown'){ e.preventDefault(); Store.move(+1);} else if(e.key==='ArrowUp'){ e.preventDefault(); Store.move(-1);} else if(e.key==='Enter'||e.key===' '||e.code==='Space'){ e.preventDefault(); const focused=document.querySelector('#questions li.focused'); const idx=focused?Number(focused.dataset.idx):0; Store.select(idx); emit('user:manual-select',{}); } else if(e.key==='Escape'){ const cur=Store.getSelected(); if(cur) Store.select(Array.from(document.getElementById('questions').children).findIndex(li=>li.classList.contains('selected'))); }} window.addEventListener('keydown',key); })();
+
+    (function CommentsUI(){ const list=$('comments-log'); on('comments:message',({detail:{author,text}})=>{ const li=document.createElement('li'); li.textContent=`${author}: ${text}`; list.prepend(li); while(list.children.length>200) list.removeChild(list.lastChild); }); })();
+
+    (function OverlayUI(){ const cur=$('overlay-current'), log=$('overlay-log'); on('selection:changed',({detail:{item,last}})=>{ cur.textContent=item?`${item.author||''} — ${item.text}`:'(no active selection)'; const cfg=Config.read(); if(cfg.overlay){ if(item){ const idx=[...document.querySelectorAll('#questions li')].findIndex(li=>li.classList.contains('selected')); const payload={ id: idx>=0?('q-'+idx):('q-'+Date.now()), idx, author:item.author, text:item.text, ts: Date.now() }; WS.sendOverlay('select', payload); logLine(`[overlay] select #${idx>=0?String(idx+1):'?'} — ${item.text}`); } else { WS.sendOverlay('clear', {clear:true,last}); logLine('[overlay] clear'); } } else { logLine('[overlay] Preview only'); } }); function logLine(s){ const li=document.createElement('li'); li.textContent=s; log.prepend(li); while(log.children.length>200) log.removeChild(log.lastChild); } })();
+
+    (function Leaderboards(){ const giftsList=$('gifts-list'), likersList=$('likers-list'); const gifts=new Map(), likes=new Map(); function paint(map,el){ const arr=[...map.entries()].sort((a,b)=>b[1]-a[1]).slice(0,10); el.innerHTML = arr.length ? arr.map(([u,v],i)=>`<li><span class='lb-rank'>${String(i+1).padStart(2,'0')}</span><span class='lb-name'>${escapeHtml(u)}</span><span class='lb-val'>${v}</span></li>`).join('') : ''; }
+      on('gifts:update',({detail:{user,coins}})=>{ gifts.set(user,(gifts.get(user)||0)+Number(coins||0)); paint(gifts,giftsList); });
+      on('likes:update',({detail:{user,count}})=>{ likes.set(user,(likes.get(user)||0)+Number(count||1)); paint(likes,likersList); }); })();
+
+    // ---------------- Header Overlay Bind ----------------
+    (function HeaderOverlayBind(){ const a=$('ov-author'), t=$('ov-text'); if(!a||!t) return; on('selection:changed',({detail:{item}})=>{ a.textContent=item?.author||''; t.textContent=item?.text||''; }); })();
+
+    // ---------------- Recent Gifts Module ----------------
+    (function RecentGifts(){
+      const list = $('recent-gifts');
+      if(!list) return;
+      const registry = new Map(); // id -> {li, t1, t2}
+      let seq = 0;
+      const nowStr = () => new Date().toLocaleTimeString();
+      function add(user, coins){
+        const id = 'g'+Date.now()+'-'+(++seq);
+        const li = document.createElement('li');
+        li.className = 'gift-item fresh';
+        li.dataset.id = id;
+        li.innerHTML = `<div class="gift-row"><span class="gift-user">${escapeHtml(user)}</span><span class="gift-coins">+${Number(coins)||0}</span></div><div class="gift-timestamp">${nowStr()}</div>`;
+        li.addEventListener('click', ()=>ack(id));
+        list.prepend(li);
+        while(list.children.length>200) list.removeChild(list.lastChild);
+        const t1 = setTimeout(()=>{ li.classList.remove('fresh'); li.classList.add('warn'); }, 10000);
+        const t2 = setTimeout(()=>{ li.classList.remove('warn'); li.classList.add('stale'); }, 30000);
+        registry.set(id,{li,t1,t2});
+      }
+      function ack(id){
+        const it = registry.get(id);
+        if(!it) return;
+        clearTimeout(it.t1); clearTimeout(it.t2);
+        it.li.classList.remove('fresh','warn','stale');
+        it.li.classList.add('ack');
+        registry.delete(id);
+      }
+      on('gifts:update',({detail:{user,coins}})=>{ add(user, coins); });
+    })();
+
+    // ---------------- Debug Simulators ----------------
+    (function Debug(){ const names=['alpha','beta','gamma','delta','fan','coder','anon','viewer']; const qs=['How do you pick questions?','What camera are you using?','How do overlays work?','Can you demo the new feature?','Any tips for new creators?']; let qT=null,cT=null,sT=null; let pauseUntil=0; function startQ(){ stopQ(); qT=setInterval(()=>{ const a=names[Math.random()*names.length|0]+(Math.random()*100|0); const t=qs[Math.random()*qs.length|0]; Store.add({author:a,text:t}); },2000);} function stopQ(){ if(qT){clearInterval(qT); qT=null;} } function startC(){ stopC(); const lines=['Nice!','Lol','👍','🔥','👏','What link?']; cT=setInterval(()=>{ const a=names[Math.random()*names.length|0]; emit('comments:message',{author:a,text:lines[Math.random()*lines.length|0]}); if(Math.random()<0.3) emit('likes:update',{user:a,count:1+((Math.random()*5)|0)}); if(Math.random()<0.15) emit('gifts:update',{user:a,coins:1+((Math.random()*25)|0)}); },1500);} function stopC(){ if(cT){clearInterval(cT); cT=null;} } function startSel(){ stopSel(); sT=setInterval(()=>{ const ul=document.getElementById('questions'); const n=ul?ul.children.length:0; if(n && Date.now()>=pauseUntil){ Store.select(n-1); } },5000);} function stopSel(){ if(sT){clearInterval(sT); sT=null;} } on('config:changed',({detail:{config:c}})=>{ if(c.debug){ startQ(); startC(); startSel(); } else { stopQ(); stopSel(); if(!c.debugc) stopC(); } if(c.debugc && !c.debug){ startC(); } }); })();
+
+    // ---------------- Boot ----------------
+    (function Boot(){
+      Config.initDefaultsIfEmpty();
+      const cfg=Config.hydrate();
+      Config.applyThemeLayout(cfg);
+      Config.wire();
+      // Initial connections + seed list
+      WS.apply(cfg);
+      emit('config:loaded',{config:cfg});
+      // Keyboard (global)
+      window.addEventListener('keydown',(e)=>{ if($('backdrop').classList.contains('show')){ if(e.key==='Escape') Config.close(); return; } });
+    })();
+
+    // ---------------- Public SDK ----------------
+    window.DashboardSDK = { on, off, emit, getConfig: Config.read, setConfig:(partial)=>{ const c={...Config.read(),...partial}; Config.write(c); emit('config:changed',{config:c}); } };
+  })();
+  </script>
+</body>
+</html>

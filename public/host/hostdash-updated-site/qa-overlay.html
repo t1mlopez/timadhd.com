@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Q&amp;A Overlay</title>
+  <style>
+    :root {
+      --qa-width: 1280px;
+      --qa-height: 720px;
+      --qa-fade-ms: 500ms;
+      --qa-chroma: #00ff00;
+      --qa-card-scale: 0.8;
+      --qa-center-offset: 0px;
+      --qa-dock-offset: 0px;
+      --qa-card-ratio: 0.198;
+      --text: #e8edf6;
+      --qa-card-bg: rgba(5, 7, 12, 0.75);
+      --qa-card-border: rgba(255, 255, 255, 0.22);
+      --qa-name-color: #e8edf6;
+      --qa-message-color: rgba(232, 237, 246, 0.92);
+    }
+
+    * { box-sizing: border-box; }
+    html, body { width: 100%; height: 100%; margin: 0; }
+    body {
+      background: transparent;
+      display: grid;
+      place-items: center;
+      font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+      color: var(--text);
+      overflow: visible;
+    }
+
+    .qaStage {
+      display: grid;
+      place-items: center;
+      width: var(--qa-width);
+      height: var(--qa-height);
+      background: var(--qa-chroma);
+      position: relative;
+      overflow: visible;
+    }
+
+    .qaFrame {
+      width: var(--qa-width);
+      height: var(--qa-height);
+      position: relative;
+    }
+
+    .qaImageLayer {
+      position: absolute;
+      inset: 0;
+      overflow: hidden;
+    }
+
+    .qaImage {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      opacity: 0;
+      transition: opacity var(--qa-fade-ms) ease;
+    }
+
+    .qaImage.is-active { opacity: 1; }
+
+    .qaOverlayCard {
+      position: absolute;
+      left: 50%;
+      top: calc(50% + var(--qa-center-offset));
+      transform: translate(-50%, -50%);
+      width: calc(var(--qa-width) * var(--qa-card-scale));
+      aspect-ratio: calc(1 / var(--qa-card-ratio));
+      padding: 16px 20px;
+      border-radius: 20px;
+      background: var(--qa-card-bg);
+      border: 1px solid var(--qa-card-border);
+      box-shadow: 0 18px 40px rgba(0,0,0,0.35);
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 12px;
+      align-items: center;
+      backdrop-filter: blur(8px);
+      opacity: 0;
+      visibility: hidden;
+      transition: opacity var(--qa-fade-ms) ease, transform var(--qa-fade-ms) ease, top var(--qa-fade-ms) ease;
+    }
+
+    .qaOverlayCard.hideAvatar { grid-template-columns: 1fr; }
+
+    .qaOverlayCard.visible {
+      opacity: 1;
+      visibility: visible;
+    }
+
+    .qaOverlayCard.docked {
+      top: calc(100% + var(--qa-dock-offset));
+      transform: translate(-50%, 50%);
+    }
+
+    .qaAvatar {
+      width: 56px;
+      height: 56px;
+      border-radius: 16px;
+      background: rgba(255,255,255,0.1);
+      border: 1px solid rgba(255,255,255,0.2);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 18px;
+      color: var(--text);
+      background-size: cover;
+      background-position: center;
+    }
+
+    .qaText { display: grid; gap: 4px; }
+    .qaName { font-weight: 800; letter-spacing: -0.2px; display: block; color: var(--qa-name-color); }
+    .qaMessage { color: var(--qa-message-color); font-size: 16px; }
+  </style>
+</head>
+<body>
+  <div class="qaStage" id="qaStage">
+    <div class="qaFrame" id="qaFrame">
+      <div class="qaImageLayer">
+        <img class="qaImage is-active" id="qaImageCurrent" alt="Q&A background" />
+        <img class="qaImage" id="qaImageNext" alt="Q&A background" />
+      </div>
+      <div class="qaOverlayCard" id="qaOverlayCard">
+        <div class="qaAvatar" id="qaOverlayAvatar">?</div>
+        <div class="qaText">
+          <div class="qaName" id="qaOverlayName"></div>
+          <div class="qaMessage" id="qaOverlayMessage"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const OVERLAY_STORAGE_KEY = "ttdashOverlaySelection";
+    const params = new URLSearchParams(location.search);
+    const qaStage = document.getElementById("qaStage");
+    const qaFrame = document.getElementById("qaFrame");
+    const qaImageCurrent = document.getElementById("qaImageCurrent");
+    const qaImageNext = document.getElementById("qaImageNext");
+    const qaOverlayCard = document.getElementById("qaOverlayCard");
+    const qaOverlayAvatar = document.getElementById("qaOverlayAvatar");
+    const qaOverlayName = document.getElementById("qaOverlayName");
+    const qaOverlayMessage = document.getElementById("qaOverlayMessage");
+
+    const clampNumber = (value, { min = 0, max = Number.POSITIVE_INFINITY, fallback = 0 } = {}) => {
+      const numeric = Number.parseInt(value, 10);
+      if (Number.isNaN(numeric)) return fallback;
+      return Math.min(max, Math.max(min, numeric));
+    };
+    const normalizeHexColor = (value, fallback = "#00ff00") => {
+      const trimmed = String(value || "").trim();
+      if (/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(trimmed)) return trimmed;
+      return fallback;
+    };
+    const hexToRgb = (hex) => {
+      const normalized = normalizeHexColor(hex, "#000000").slice(1);
+      if (normalized.length === 3) {
+        const [r, g, b] = normalized.split("").map((ch) => Number.parseInt(ch + ch, 16));
+        return { r, g, b };
+      }
+      const r = Number.parseInt(normalized.slice(0, 2), 16);
+      const g = Number.parseInt(normalized.slice(2, 4), 16);
+      const b = Number.parseInt(normalized.slice(4, 6), 16);
+      return { r, g, b };
+    };
+    const rgbaFromHex = (hex, opacityPercent) => {
+      const { r, g, b } = hexToRgb(hex);
+      const alpha = clampNumber(opacityPercent, { min: 0, max: 100, fallback: 100 }) / 100;
+      return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+    };
+
+    const QA_IMAGE_COUNT = 5;
+    const parseQaImagesFromParams = () => Array.from({ length: QA_IMAGE_COUNT }, (_, idx) => {
+      const image = idx + 1;
+      const enabled = params.get(`qaImage${image}Enabled`) === "true" || false;
+      const url = params.get(`qaImage${image}Url`) || "";
+      const durationMs = clampNumber(params.get(`qaImage${image}Duration`), { min: 100, max: 600000, fallback: 8000 });
+      return { enabled, url, durationMs };
+    });
+
+    const settings = {
+      qaOverlayNameFormat: params.get("qaOverlayNameFormat") || "display",
+      qaOverlayShowAvatar: params.get("qaOverlayShowAvatar") === null || params.get("qaOverlayShowAvatar") === "true",
+      qaOverlayLabel: params.get("qaOverlayLabel") || "asks:",
+      qaChromaColor: params.get("qaChromaColor") || "#00ff00",
+      qaOverlayCardBgColor: params.get("qaOverlayCardBgColor") || "#05070c",
+      qaOverlayCardBgOpacity: clampNumber(params.get("qaOverlayCardBgOpacity"), { min: 0, max: 100, fallback: 75 }),
+      qaOverlayNameColor: params.get("qaOverlayNameColor") || "#e8edf6",
+      qaOverlayMessageColor: params.get("qaOverlayMessageColor") || "#e8edf6",
+      qaOverlayBorderColor: params.get("qaOverlayBorderColor") || "#ffffff",
+      qaFadeMs: clampNumber(params.get("qaFadeMs"), { min: 0, max: 30000, fallback: 500 }),
+      qaQuestionHoldMs: clampNumber(params.get("qaQuestionHoldMs"), { min: 0, max: 600000, fallback: 6000 }),
+      qaQuestionBackgroundUrl: params.get("qaQuestionBackgroundUrl") || "",
+      qaQuestionScalePercent: clampNumber(params.get("qaQuestionScalePercent"), { min: 10, max: 200, fallback: 80 }),
+      qaQuestionOffsetY: clampNumber(params.get("qaQuestionOffsetY"), { min: -2000, max: 2000, fallback: 0 }),
+      qaQuestionDockOffsetY: clampNumber(params.get("qaQuestionDockOffsetY"), { min: -2000, max: 2000, fallback: 0 }),
+      qaContainerWidth: clampNumber(params.get("qaContainerWidth"), { min: 100, max: 5000, fallback: 1280 }),
+      qaContainerHeight: clampNumber(params.get("qaContainerHeight"), { min: 100, max: 5000, fallback: 720 }),
+      qaImages: parseQaImagesFromParams(),
+    };
+
+    const QA_OVERLAY_RATIO = 0.198;
+    const qaImages = settings.qaImages.filter((entry) => entry.enabled && entry.url);
+    let rotationIndex = 0;
+    let rotationTimeout = null;
+    let questionTimeout = null;
+    let questionPhaseTimeout = null;
+    let lastSelectionId = null;
+    let questionActive = false;
+
+    function applyOverlayAppearance() {
+      document.documentElement.style.setProperty("--qa-chroma", normalizeHexColor(settings.qaChromaColor, "#00ff00"));
+      document.documentElement.style.setProperty("--qa-card-bg", rgbaFromHex(settings.qaOverlayCardBgColor, settings.qaOverlayCardBgOpacity));
+      document.documentElement.style.setProperty("--qa-card-border", normalizeHexColor(settings.qaOverlayBorderColor, "#ffffff"));
+      document.documentElement.style.setProperty("--qa-name-color", normalizeHexColor(settings.qaOverlayNameColor, "#e8edf6"));
+      document.documentElement.style.setProperty("--qa-message-color", normalizeHexColor(settings.qaOverlayMessageColor, "#e8edf6"));
+    }
+
+    function applyStageSizing() {
+      const fadeMs = clampNumber(settings.qaFadeMs, { min: 0, max: 30000, fallback: 500 });
+      const scale = settings.qaQuestionScalePercent / 100;
+      const cardWidth = settings.qaContainerWidth * scale;
+      const cardHeight = cardWidth * QA_OVERLAY_RATIO;
+      const extraDockSpace = cardHeight * 0.5 + Math.max(0, settings.qaQuestionDockOffsetY);
+      const extraCenterSpace = Math.max(0, Math.abs(settings.qaQuestionOffsetY));
+      const stageHeight = settings.qaContainerHeight + extraDockSpace + extraCenterSpace;
+
+      document.documentElement.style.setProperty("--qa-width", `${settings.qaContainerWidth}px`);
+      document.documentElement.style.setProperty("--qa-height", `${settings.qaContainerHeight}px`);
+      document.documentElement.style.setProperty("--qa-fade-ms", `${fadeMs}ms`);
+      document.documentElement.style.setProperty("--qa-card-scale", scale.toString());
+      document.documentElement.style.setProperty("--qa-center-offset", `${settings.qaQuestionOffsetY}px`);
+      document.documentElement.style.setProperty("--qa-dock-offset", `${settings.qaQuestionDockOffsetY}px`);
+      document.documentElement.style.setProperty("--qa-card-ratio", QA_OVERLAY_RATIO.toString());
+
+      if (qaStage) {
+        qaStage.style.width = `${settings.qaContainerWidth}px`;
+        qaStage.style.height = `${stageHeight}px`;
+      }
+      if (qaFrame) {
+        qaFrame.style.width = `${settings.qaContainerWidth}px`;
+        qaFrame.style.height = `${settings.qaContainerHeight}px`;
+      }
+    }
+
+    function loadOverlaySelection() {
+      try {
+        const stored = JSON.parse(localStorage.getItem(OVERLAY_STORAGE_KEY) || "null");
+        if (!stored || typeof stored !== "object") return null;
+        if (!stored.msgId) return null;
+        return stored;
+      } catch {
+        return null;
+      }
+    }
+
+    function overlayDisplayName(selection) {
+      if (settings.qaOverlayNameFormat === "username" && selection.username) {
+        return selection.username.startsWith("@") ? selection.username : `@${selection.username}`;
+      }
+      return selection.displayName || selection.username || "Guest";
+    }
+
+    function setOverlayContent(selection) {
+      if (!selection) return;
+      const displayName = overlayDisplayName(selection);
+      const overlayLabel = settings.qaOverlayLabel || "asks:";
+      qaOverlayName.textContent = `${displayName} ${overlayLabel}`;
+      qaOverlayMessage.textContent = selection.text || "";
+      qaOverlayCard.classList.toggle("hideAvatar", !settings.qaOverlayShowAvatar);
+      qaOverlayAvatar.style.display = settings.qaOverlayShowAvatar ? "grid" : "none";
+      if (settings.qaOverlayShowAvatar) {
+        const avatarUrl = selection.avatarUrl || "";
+        const avatarInitial = ((displayName || "?")[0] || "?").toUpperCase();
+        qaOverlayAvatar.textContent = avatarUrl ? "" : avatarInitial;
+        qaOverlayAvatar.style.backgroundImage = avatarUrl ? `url('${avatarUrl}')` : "";
+      }
+    }
+
+    function setOverlayVisibility(visible, docked = false) {
+      qaOverlayCard.classList.toggle("visible", visible);
+      qaOverlayCard.classList.toggle("docked", docked);
+    }
+
+    function crossFadeTo(url) {
+      if (!url) return;
+      qaImageNext.src = url;
+      qaImageNext.classList.add("is-active");
+      qaImageCurrent.classList.remove("is-active");
+      const fadeMs = settings.qaFadeMs;
+      setTimeout(() => {
+        qaImageCurrent.src = url;
+        qaImageCurrent.classList.add("is-active");
+        qaImageNext.classList.remove("is-active");
+        qaImageNext.src = "";
+      }, fadeMs);
+    }
+
+    function scheduleRotation() {
+      if (!qaImages.length || questionActive) return;
+      const entry = qaImages[rotationIndex % qaImages.length];
+      rotationTimeout = setTimeout(() => {
+        rotationIndex = (rotationIndex + 1) % qaImages.length;
+        const nextEntry = qaImages[rotationIndex];
+        crossFadeTo(nextEntry.url);
+        scheduleRotation();
+      }, entry.durationMs);
+    }
+
+    function startRotation() {
+      if (!qaImages.length) return;
+      if (!qaImageCurrent.src) {
+        qaImageCurrent.src = qaImages[0].url;
+        qaImageCurrent.classList.add("is-active");
+      }
+      scheduleRotation();
+    }
+
+    function stopRotation() {
+      if (rotationTimeout) clearTimeout(rotationTimeout);
+      rotationTimeout = null;
+    }
+
+    function startQuestionFlow(selection) {
+      questionActive = true;
+      stopRotation();
+      if (questionTimeout) clearTimeout(questionTimeout);
+      if (questionPhaseTimeout) clearTimeout(questionPhaseTimeout);
+      const questionBackground = settings.qaQuestionBackgroundUrl || qaImages[rotationIndex]?.url || "";
+      crossFadeTo(questionBackground);
+      questionPhaseTimeout = setTimeout(() => {
+        setOverlayContent(selection);
+        setOverlayVisibility(true, false);
+      }, settings.qaFadeMs);
+      questionTimeout = setTimeout(() => {
+        const firstImage = qaImages[0]?.url || questionBackground;
+        if (firstImage) {
+          crossFadeTo(firstImage);
+        }
+        setTimeout(() => {
+          setOverlayVisibility(true, true);
+          questionActive = false;
+          rotationIndex = 0;
+          stopRotation();
+          startRotation();
+        }, settings.qaFadeMs);
+      }, settings.qaFadeMs + settings.qaQuestionHoldMs);
+    }
+
+    function clearQuestionFlow() {
+      questionActive = false;
+      if (questionTimeout) clearTimeout(questionTimeout);
+      if (questionPhaseTimeout) clearTimeout(questionPhaseTimeout);
+      stopRotation();
+      setOverlayVisibility(false, false);
+      rotationIndex = 0;
+      if (qaImages.length) {
+        qaImageCurrent.src = qaImages[0].url;
+        qaImageCurrent.classList.add("is-active");
+        qaImageNext.classList.remove("is-active");
+        qaImageNext.src = "";
+        startRotation();
+      }
+    }
+
+    function handleSelectionChange() {
+      const selection = loadOverlaySelection();
+      if (!selection) {
+        lastSelectionId = null;
+        clearQuestionFlow();
+        return;
+      }
+      const selectionId = selection.msgId;
+      const isNew = selectionId !== lastSelectionId;
+      lastSelectionId = selectionId;
+      setOverlayContent(selection);
+      if (isNew) {
+        startQuestionFlow(selection);
+      } else if (!questionActive) {
+        setOverlayVisibility(true, true);
+      }
+    }
+
+    window.addEventListener("storage", (event) => {
+      if (event.key === OVERLAY_STORAGE_KEY) {
+        handleSelectionChange();
+      }
+    });
+
+    applyOverlayAppearance();
+    applyStageSizing();
+    if (qaImages.length) {
+      qaImageCurrent.src = qaImages[0].url;
+      qaImageCurrent.classList.add("is-active");
+      startRotation();
+    }
+    handleSelectionChange();
+  </script>
+</body>
+</html>

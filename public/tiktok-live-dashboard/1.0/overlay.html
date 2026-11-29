@@ -1,0 +1,86 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Overlay</title>
+  <style>
+    body {
+      margin: 0;
+      background: green;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      font-family: sans-serif;
+    }
+    #box {
+      background: #d1e6ff;
+      padding: 16px;
+      width: 400px;
+      height: auto;
+      border-radius: 8px;
+      color: black;
+      text-align: left;
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+      box-sizing: border-box;
+    }
+    #pfp {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: #ccc;
+      flex-shrink: 0;
+    }
+    .text-area {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    .label {
+      font-weight: bold;
+      font-size: 1.1em;
+      margin-bottom: 4px;
+    }
+    .comment {
+      font-size: 1.1em;
+      line-height: 1.4;
+      word-wrap: break-word;
+      overflow-wrap: break-word;
+    }
+  </style>
+</head>
+<body>
+  <div id="box" style="display: none;">
+    <img id="pfp" src="" alt="Profile Picture" />
+    <div class="text-area">
+      <div class="label" id="label"></div>
+      <div class="comment" id="comment"></div>
+    </div>
+  </div>
+
+  <script>
+    function updateOverlay() {
+      const overlay = JSON.parse(localStorage.getItem("currentOverlay"));
+      const box = document.getElementById("box");
+      const label = document.getElementById("label");
+      const comment = document.getElementById("comment");
+      const pfp = document.getElementById("pfp");
+
+      if (!overlay || !overlay.text) {
+        box.style.display = "none";
+        return;
+      }
+
+      box.style.display = "flex";
+      label.textContent = `${overlay.author} commented:`;
+      comment.textContent = `"${overlay.text}"`;
+      pfp.src = overlay.profilePictureUrl || "";
+    }
+
+    setInterval(updateOverlay, 1000);
+  </script>
+</body>
+</html>

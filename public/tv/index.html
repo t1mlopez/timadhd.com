@@ -1,0 +1,84 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,height=device-height,initial-scale=1" />
+  <title>TikFinity Hotel</title>
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      background: #000;
+      overflow: hidden;
+    }
+
+    /* True center-center */
+    .stage {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;     /* vertical center */
+      justify-content: center; /* horizontal center */
+      background: #000;
+    }
+
+    /* We center THIS box, not a full-screen iframe */
+    .frame {
+      border: 0;
+      display: block;
+      background: #000;
+      width: var(--w, 80vw);
+      height: var(--h, 80vh);
+      max-width: 100vw;
+      max-height: 100vh;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <iframe class="frame" id="w" referrerpolicy="no-referrer-when-downgrade"></iframe>
+  </div>
+
+  <script>
+    const qs = new URLSearchParams(location.search);
+
+    // Option A: pass full widget URL via ?src=
+    // Example:
+    // tikfinity-hotel.html?src=https%3A%2F%2Ftikfinity.zerody.one%2Fwidget%2Fmyactions%3Fcid%3D1641860%26screen%3D8
+    let src = qs.get("src");
+
+    // Option B: build from parts via ?path=&cid=&screen=
+    // Example:
+    // tikfinity-hotel.html?path=/widget/myactions&cid=1641860&screen=8
+    if (!src) {
+      const path = qs.get("path") || "/widget/myactions";
+      const cid = qs.get("cid");
+      const screen = qs.get("screen");
+
+      if (cid && screen) {
+        const u = new URL("https://tikfinity.zerody.one" + path);
+        u.searchParams.set("cid", cid);
+        u.searchParams.set("screen", screen);
+
+        // Pass through any extra params you add
+        for (const [k, v] of qs.entries()) {
+          if (["src","path","cid","screen","w","h"].includes(k)) continue;
+          u.searchParams.set(k, v);
+        }
+        src = u.toString();
+      }
+    }
+
+    // Size controls (defaults 80vw/80vh)
+    const w = qs.get("w"); // e.g. 900px or 70vw
+    const h = qs.get("h"); // e.g. 500px or 70vh
+    if (w) document.documentElement.style.setProperty("--w", w);
+    if (h) document.documentElement.style.setProperty("--h", h);
+
+    // Final: set iframe src (fallback to your current widget)
+    document.getElementById("w").src =
+      src || "https://tikfinity.zerody.one/widget/myactions?cid=1641860&screen=8";
+  </script>
+</body>
+</html>

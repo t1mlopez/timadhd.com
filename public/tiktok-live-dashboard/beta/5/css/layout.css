@@ -1,0 +1,13 @@
+
+
+/* Overlay frame always visible with chroma fill when empty */
+.overlay-box{
+  background: var(--overlay-chroma, #00ff00); /* fallback green */
+  display: block;
+  padding: 8px; /* inner margin */
+  width: var(--overlay-w, 420px);
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+.overlay-box .ov-label, .overlay-box .ov-comment { color: #000; }
+

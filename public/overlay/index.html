@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TikFinity Chroma Wrapper</title>
+
+  <style>
+    :root {
+      --bg-color: #00ff00;
+      --controls-opacity: 0;
+      --controls-translate: -8px;
+      --panel-bg: rgba(0,0,0,0.65);
+      --field-bg: rgba(255,255,255,0.12);
+      --field-text: #ffffff;
+      --placeholder-text: rgba(255,255,255,0.72);
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      background: var(--bg-color);
+      overflow: hidden;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    }
+
+    body.clean .controls {
+      display: none;
+    }
+
+    body:not(.clean):hover {
+      --controls-opacity: 1;
+      --controls-translate: 0;
+    }
+
+    iframe {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      border: none;
+      background: transparent;
+    }
+
+    .controls {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding: 10px;
+      background: var(--panel-bg);
+      border-radius: 14px;
+      z-index: 9999;
+      opacity: var(--controls-opacity);
+      transform: translateY(var(--controls-translate));
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    .controls input,
+    .controls select,
+    .controls button {
+      min-height: 40px;
+      border-radius: 10px;
+      border: none;
+      outline: none;
+      font: inherit;
+      box-sizing: border-box;
+    }
+
+    .controls input,
+    .controls select {
+      padding: 10px;
+      background: var(--field-bg);
+      color: var(--field-text);
+    }
+
+    .controls input::placeholder {
+      color: var(--placeholder-text);
+    }
+
+    .controls select {
+      appearance: none;
+      -webkit-appearance: none;
+      -moz-appearance: none;
+      cursor: pointer;
+    }
+
+    .controls select option {
+      background: #ffffff;
+      color: #000000;
+    }
+
+    #urlInput {
+      flex: 1 1 320px;
+    }
+
+    #presetSelect {
+      flex: 0 0 160px;
+    }
+
+    #colorInput {
+      flex: 0 0 56px;
+      padding: 4px;
+      cursor: pointer;
+      background: var(--field-bg);
+    }
+
+    .controls button {
+      padding: 10px 14px;
+      background: rgba(255,255,255,0.18);
+      color: var(--field-text);
+      cursor: pointer;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="controls">
+    <input id="urlInput" placeholder="Paste TikFinity overlay URL" />
+
+    <select id="presetSelect" aria-label="Background preset">
+      <option value="green">Green (Chroma)</option>
+      <option value="blue">Blue (Chroma)</option>
+      <option value="black">Black</option>
+      <option value="white">White</option>
+      <option value="custom">Custom</option>
+    </select>
+
+    <input id="colorInput" type="color" aria-label="Custom background color" value="#00ff00" />
+
+    <button id="loadBtn">Load</button>
+  </div>
+
+  <iframe id="overlay"></iframe>
+
+  <script>
+    const iframe = document.getElementById('overlay');
+    const input = document.getElementById('urlInput');
+    const loadBtn = document.getElementById('loadBtn');
+    const presetSelect = document.getElementById('presetSelect');
+    const colorInput = document.getElementById('colorInput');
+
+    const PRESET_COLORS = {
+      green: '#00ff00',
+      blue: '#0000ff',
+      black: '#000000',
+      white: '#ffffff'
+    };
+
+    function normalizeUrl(url) {
+      if (!url) return null;
+      url = decodeURIComponent(url.trim());
+      if (!/^https?:\/\//i.test(url) && !url.startsWith('file://')) {
+        url = 'http://' + url;
+      }
+      return url;
+    }
+
+    function normalizeHexColor(value) {
+      if (!value) return null;
+      const trimmed = value.trim();
+      const withHash = trimmed.startsWith('#') ? trimmed : '#' + trimmed;
+      return /^#[0-9a-fA-F]{6}$/.test(withHash) ? withHash.toLowerCase() : null;
+    }
+
+    function getPassedUrl() {
+      const params = new URLSearchParams(window.location.search);
+      if (params.has('src')) return params.get('src');
+
+      if (window.location.hash.startsWith('#src=')) {
+        return window.location.hash.replace('#src=', '');
+      }
+      return null;
+    }
+
+    function getContrastColor(hex) {
+      const normalized = normalizeHexColor(hex);
+      if (!normalized) return '#ffffff';
+
+      const value = normalized.slice(1);
+      const r = parseInt(value.slice(0, 2), 16);
+      const g = parseInt(value.slice(2, 4), 16);
+      const b = parseInt(value.slice(4, 6), 16);
+
+      const brightness = (r * 299 + g * 587 + b * 114) / 1000;
+      return brightness > 160 ? '#000000' : '#ffffff';
+    }
+
+    function rgbaForContrast(hex, alphaDark, alphaLight) {
+      const contrast = getContrastColor(hex);
+      if (contrast === '#000000') {
+        return `rgba(0,0,0,${alphaDark})`;
+      }
+      return `rgba(255,255,255,${alphaLight})`;
+    }
+
+    function applyControlTheme(color) {
+      const textColor = getContrastColor(color);
+      const isDarkText = textColor === '#000000';
+
+      document.documentElement.style.setProperty(
+        '--panel-bg',
+        isDarkText ? 'rgba(255,255,255,0.72)' : 'rgba(0,0,0,0.65)'
+      );
+      document.documentElement.style.setProperty(
+        '--field-bg',
+        isDarkText ? 'rgba(0,0,0,0.10)' : 'rgba(255,255,255,0.12)'
+      );
+      document.documentElement.style.setProperty('--field-text', textColor);
+      document.documentElement.style.setProperty(
+        '--placeholder-text',
+        isDarkText ? 'rgba(0,0,0,0.60)' : 'rgba(255,255,255,0.72)'
+      );
+    }
+
+    function setBackgroundColor(color) {
+      const normalized = normalizeHexColor(color);
+      if (!normalized) return;
+
+      document.documentElement.style.setProperty('--bg-color', normalized);
+      colorInput.value = normalized;
+
+      const presetEntry = Object.entries(PRESET_COLORS).find(([, value]) => value === normalized);
+      presetSelect.value = presetEntry ? presetEntry[0] : 'custom';
+
+      applyControlTheme(normalized);
+    }
+
+    function applyBackgroundFromParams() {
+      const params = new URLSearchParams(window.location.search);
+      const preset = params.get('bgPreset');
+      const color = normalizeHexColor(params.get('bg'));
+
+      if (color) {
+        setBackgroundColor(color);
+        return;
+      }
+
+      if (preset && PRESET_COLORS[preset]) {
+        setBackgroundColor(PRESET_COLORS[preset]);
+        return;
+      }
+
+      setBackgroundColor(PRESET_COLORS.green);
+    }
+
+    function getCurrentBackgroundParams() {
+      const currentColor = normalizeHexColor(colorInput.value) || PRESET_COLORS.green;
+      const presetEntry = Object.entries(PRESET_COLORS).find(([, value]) => value === currentColor);
+
+      if (presetSelect.value !== 'custom' && PRESET_COLORS[presetSelect.value]) {
+        return { key: 'bgPreset', value: presetSelect.value };
+      }
+
+      if (presetEntry && presetSelect.value !== 'custom') {
+        return { key: 'bgPreset', value: presetEntry[0] };
+      }
+
+      return { key: 'bg', value: currentColor };
+    }
+
+    function loadOverlayDirect(url) {
+      const normalized = normalizeUrl(url);
+      if (!normalized) return;
+      iframe.src = normalized;
+      input.value = normalized;
+    }
+
+    presetSelect.addEventListener('change', () => {
+      if (presetSelect.value === 'custom') return;
+      setBackgroundColor(PRESET_COLORS[presetSelect.value]);
+    });
+
+    colorInput.addEventListener('input', () => {
+      setBackgroundColor(colorInput.value);
+      presetSelect.value = 'custom';
+    });
+
+    const passedUrl = getPassedUrl();
+    if (passedUrl) {
+      loadOverlayDirect(passedUrl);
+    }
+
+    applyBackgroundFromParams();
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('clean') === '1') {
+      document.body.classList.add('clean');
+    }
+
+    loadBtn.onclick = () => {
+      const normalized = normalizeUrl(input.value);
+      if (!normalized) return;
+
+      const newParams = new URLSearchParams();
+      newParams.set('src', encodeURIComponent(normalized));
+
+      const bgParam = getCurrentBackgroundParams();
+      newParams.set(bgParam.key, bgParam.value);
+
+      if (document.body.classList.contains('clean')) {
+        newParams.set('clean', '1');
+      }
+
+      window.location.search = newParams.toString();
+    };
+
+    input.addEventListener('keydown', e => {
+      if (e.key === 'Enter') loadBtn.click();
+    });
+  </script>
+</body>
+</html>

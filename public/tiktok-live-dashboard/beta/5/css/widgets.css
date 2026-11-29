@@ -1,0 +1,37 @@
+.widgets{ display:flex; flex-direction:column; gap:12px; padding:0 4px; height:100%; min-height:0; overflow:hidden; }
+.widgets-stack{ display:flex; flex-direction:column; gap:12px; height:100%; min-height:0; }
+.widgets-top{ display:grid; grid-template-columns:1fr 1fr 1fr; gap:12px; flex:0 0 auto; }
+
+.widget{
+  background: var(--panel);
+  border:1px solid var(--border);
+  border-radius:12px;
+  overflow:hidden;
+  display:flex; flex-direction:column;
+}
+.widget header{
+  display:flex; align-items:center; justify-content:space-between;
+  padding:10px 12px; background: var(--panel-2); border-bottom:1px solid var(--border);
+}
+.widget .widget-body{ padding:10px 12px; }
+
+.widget .scrollbox{ overflow:auto; }
+
+/* Chat grows and owns remaining height */
+.widget.chat{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+.widget.chat .widget-body{ flex:1 1 auto; min-height:0; display:flex; flex-direction:column; }
+.widget.chat .scrollbox{ height:100%; max-height:100%; min-height:0; overflow:auto; }
+
+/* Overlay Logs & other boxes natural height */
+.debug-log, .lb { list-style:none; margin:0; padding:0; }
+.debug-log li, .lb li { padding:6px 0; border-bottom:1px solid var(--border); font-size:13px; color: var(--text); opacity:.9; }
+
+/* 1.0 overlay look for in-dashboard box */
+.overlay-box{
+  background:#d1e6ff; color:#000; padding:16px; width:400px;
+  border-radius:8px; display:block; align-items:flex-start; gap:16px; box-sizing:border-box;
+}
+.ov-pfp{ width:64px; height:64px; border-radius:50%; background:#ccc; object-fit:cover; flex-shrink:0; }
+.ov-text-area{ display:flex; flex-direction:column; justify-content:center; }
+.ov-label{ font-weight:700; font-size:1.1em; margin-bottom:4px; color:#000; }
+.ov-comment{ font-size:1.1em; line-height:1.4; word-wrap:break-word; overflow-wrap:break-word; color:#000; }

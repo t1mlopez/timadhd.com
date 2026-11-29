@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Overlay</title>
+  <style>
+    body{margin:0;background:#00ff00;display:flex;align-items:center;justify-content:center;height:100vh;font-family:sans-serif}
+    #box{display:none;background:#d1e6ff;padding:16px;width:400px;border-radius:8px;color:#000;text-align:left;display:flex;align-items:flex-start;gap:16px;box-sizing:border-box}
+    #pfp{width:64px;height:64px;border-radius:50%;background:#ccc;flex-shrink:0;object-fit:cover}
+    .text-area{display:flex;flex-direction:column;justify-content:center}
+    .label{font-weight:700;font-size:1.1em;margin-bottom:4px}
+    .comment{font-size:1.1em;line-height:1.4;word-wrap:break-word;overflow-wrap:break-word}
+  </style>
+</head>
+<body>
+  <div id="box">
+    <img id="pfp" src="" alt="Profile Picture"/>
+    <div class="text-area">
+      <div class="label" id="label"></div>
+      <div class="comment" id="comment"></div>
+    </div>
+  </div>
+  <script>
+    const box=document.getElementById('box'),label=document.getElementById('label'),comment=document.getElementById('comment'),pfp=document.getElementById('pfp');
+    function render(o){
+      if(!o||!o.text){ box.style.display='none'; return; }
+      box.style.display='flex';
+      label.textContent = `${o.author||''} commented:`.trim();
+      comment.textContent = o.text ? `"${o.text}"` : '';
+      if(o.profilePictureUrl){ pfp.src = o.profilePictureUrl; pfp.style.display='block'; }
+      else { pfp.removeAttribute('src'); pfp.style.display='none'; }
+    }
+    setInterval(()=>{ try{ render(JSON.parse(localStorage.getItem('currentOverlay'))); }catch{} }, 500);
+    try{ const bc=new BroadcastChannel('tiktok-overlay'); bc.onmessage=(e)=>render(e.data); }catch{}
+  </script>
+</body>
+</html>
