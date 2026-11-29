@@ -8,4 +8,4 @@ The NAS PHP endpoints are deliberately excluded. `live-toggle.php` contains a ha
 
 Old nested ZIP archives, an embedded `.git` directory, developer backups, diagnostic endpoints, and test tooling are not published. The original NAS ZIP remains the source for rollback. The host dashboard includes distinct nightly and beta versions: review their intended public accessibility before production cutover.
 
-**Before cutover:** inspect the complete Cloudflare zone and preserve MX, SPF, DKIM, provider verification, and all other mail DNS records. Preview the Pages project and test booking, embeds, and dashboard URLs on desktop and mobile. Do not enable Workers Paid or extra logging for these static pages.
+**Production:** Cloudflare Pages serves `timadhd.com` from `timadhd-com.pages.dev`. `www.timadhd.com` redirects to the apex with its path and query string retained. The web CNAMEs point to Pages; Microsoft 365 mail and verification records were preserved. Commits to `main` trigger deployments. PHP endpoints and the NAS WebSocket service were not migrated; test those features separately. Workers Paid and extra logging were not enabled.
