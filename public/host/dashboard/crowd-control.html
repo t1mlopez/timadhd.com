@@ -168,7 +168,6 @@
     .rawFeedBadge.gift { background: var(--gift-bg); border-color: var(--gift-border); }
     .rawFeedBadge.share { background: var(--share-bg); border-color: var(--share-border); }
     .rawFeedBadge.follow { background: rgba(88, 240, 167, 0.16); border-color: rgba(88, 240, 167, 0.45); }
-    .rawFeedBadge.join { background: rgba(126, 242, 255, 0.16); border-color: rgba(126, 242, 255, 0.45); }
     .rawFeedBadge.subscription { background: rgba(168, 85, 247, 0.16); border-color: rgba(168, 85, 247, 0.45); }
     .rawFeedCard.rawHighlight { background: rgba(126, 242, 255, 0.12); border-color: rgba(126, 242, 255, 0.6); box-shadow: 0 10px 36px rgba(126, 242, 255, 0.22); }
 
@@ -1029,7 +1028,6 @@
             <label class="switch"><input type="checkbox" id="rawFeedIncludeGifts"> Gifts</label><br>
             <label class="switch"><input type="checkbox" id="rawFeedIncludeShares"> Shares</label><br>
             <label class="switch"><input type="checkbox" id="rawFeedIncludeFollows"> Follows</label><br>
-            <label class="switch"><input type="checkbox" id="rawFeedIncludeJoins"> Joins</label><br>
             <label class="switch"><input type="checkbox" id="rawFeedIncludeSubs"> Subscriptions</label><br>
           </div>
         </div>
@@ -1183,7 +1181,6 @@
           <label class="switch"><input type="checkbox" id="crowdIncludeGifts"> Gifts</label><br>
           <label class="switch"><input type="checkbox" id="crowdIncludeShares"> Shares</label><br>
           <label class="switch"><input type="checkbox" id="crowdIncludeFollows"> Follows</label><br>
-          <label class="switch"><input type="checkbox" id="crowdIncludeJoins"> Joins</label><br>
           <label class="switch"><input type="checkbox" id="crowdIncludeSubs"> Subscriptions</label><br>
         </div>
         <div class="settingsCard crowdSettingsWide">
@@ -1223,6 +1220,8 @@
     </div>
   </div>
 
+  <script src="assets/js/model.js"></script>
+  <script src="assets/js/settings.js"></script>
   <script>
     const params = new URLSearchParams(location.search);
     const DEBUG = params.get("debug") === "true";
@@ -1314,13 +1313,11 @@
       rawFeedIncludeGifts: params.get("rawFeedIncludeGifts") === "true" || params.get("rawFeedIncludeGifts") === null,
       rawFeedIncludeShares: params.get("rawFeedIncludeShares") === "true" || params.get("rawFeedIncludeShares") === null,
       rawFeedIncludeFollows: params.get("rawFeedIncludeFollows") === "true" || params.get("rawFeedIncludeFollows") === null,
-      rawFeedIncludeJoins: params.get("rawFeedIncludeJoins") === "true" || params.get("rawFeedIncludeJoins") === null,
       rawFeedIncludeSubs: params.get("rawFeedIncludeSubs") === "true" || params.get("rawFeedIncludeSubs") === null,
       crowdIncludeComments: params.get("crowdIncludeComments") === "true" || params.get("crowdIncludeComments") === null,
       crowdIncludeGifts: params.get("crowdIncludeGifts") === "true" || params.get("crowdIncludeGifts") === null,
       crowdIncludeShares: params.get("crowdIncludeShares") === "true" || params.get("crowdIncludeShares") === null,
       crowdIncludeFollows: params.get("crowdIncludeFollows") === "true" || params.get("crowdIncludeFollows") === null,
-      crowdIncludeJoins: params.get("crowdIncludeJoins") === "true" || params.get("crowdIncludeJoins") === null,
       crowdIncludeSubs: params.get("crowdIncludeSubs") === "true" || params.get("crowdIncludeSubs") === null,
       nameFormat: params.get("nameFormat") || "display",
       thankYouReminderSeconds: parseIntParam("thankYouReminderSeconds", 45),
@@ -1367,8 +1364,8 @@
       qaContainerWidth: parseIntParam("qaContainerWidth", 1280),
       qaContainerHeight: parseIntParam("qaContainerHeight", 720),
       qaImages: parseQaImagesFromParams(),
-      trollModeEnabled: false,
-      trollModeIncludeCorner: false,
+      trollModeEnabled: params.get("trollModeEnabled") === "true" || false,
+      trollModeIncludeCorner: params.get("trollModeIncludeCorner") === "true" || false,
       hideForeignReplies: params.get("hideForeignReplies") === "true" || false,
       hostUsername: params.get("hostUsername") || "",
       tikfinityCid: params.get("tikfinityCid") || "",
@@ -1435,8 +1432,8 @@
       openUser: null,
       hoverUser: null,
       rawFeed: [],
-      rawFeedFilters: { comments: true, gifts: true, shares: true, follows: true, joins: true, subs: true },
-      crowdEventFilters: { comments: true, gifts: true, shares: true, follows: true, joins: true, subs: true },
+      rawFeedFilters: { comments: true, gifts: true, shares: true, follows: true, subs: true },
+      crowdEventFilters: { comments: true, gifts: true, shares: true, follows: true, subs: true },
       rawFeedFocusUser: null,
       highlighted: null,
       readWindow: null,
@@ -1576,8 +1573,34 @@
       return DEMO_IDENTITIES[userKey];
     };
 
-    function loadConfig() { try { const saved = JSON.parse(localStorage.getItem("ttdashConfig") || "{}"); return { ...DEFAULT_CONFIG, ...saved }; } catch { return { ...DEFAULT_CONFIG }; } }
-    function saveConfig() { localStorage.setItem("ttdashConfig", JSON.stringify(config)); }
+    function loadConfig() {
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem("ttdashConfig") || "{}"); } catch { saved = {}; }
+      const qaImageParams = Array.from({ length: QA_IMAGE_COUNT }, (_, idx) => idx + 1)
+        .flatMap((image) => [`qaImage${image}Enabled`, `qaImage${image}Url`, `qaImage${image}Duration`]);
+      const tikfinityParams = Array.from({ length: TIKFINITY_SCREEN_COUNT }, (_, idx) => idx + 1)
+        .flatMap((screen) => [
+          `tikfinityScreen${screen}Enabled`, `tikfinityScreen${screen}Size`, `tikfinityScreen${screen}Vertical`,
+          `tikfinityScreen${screen}Horizontal`, `tikfinityScreen${screen}Position`, `tikfinityScreen${screen}Opacity`,
+        ]);
+      return TTDash.mergePersistedSettings({
+        defaults: DEFAULT_CONFIG,
+        saved,
+        params,
+        paramKeys: {
+          qaImages: qaImageParams,
+          tikfinityScreens: tikfinityParams,
+          crowdSidebarWidth: ["crowdSidebarWidth", "crowdSidebarSize"],
+          crowdSidebarHeight: ["crowdSidebarHeight", "crowdSidebarSize"],
+        },
+        transientKeys: ["resetSettings"],
+      });
+    }
+    function saveConfig() {
+      const persisted = { ...config };
+      delete persisted.resetSettings;
+      localStorage.setItem("ttdashConfig", JSON.stringify(persisted));
+    }
     const overlayChannel = "BroadcastChannel" in window ? new BroadcastChannel(OVERLAY_CHANNEL_NAME) : null;
     const broadcastOverlaySelection = (selection) => {
       if (!overlayChannel) return;
@@ -1681,7 +1704,9 @@
     });
     const normalizeStoredThread = (thread) => {
       const lastReadAt = normalizeOptionalTime(thread.lastReadAt);
-      const messages = Array.isArray(thread.messages) ? thread.messages.map(normalizeStoredMessage) : [];
+      const messages = Array.isArray(thread.messages)
+        ? thread.messages.map(normalizeStoredMessage).filter((message) => message.type !== "join")
+        : [];
       if (lastReadAt) {
         messages.forEach((message) => {
           if (message.at <= lastReadAt) message.unread = false;
@@ -1818,7 +1843,7 @@
     const buildHistorySnapshot = () => ({
       version: HISTORY_VERSION,
       savedAt: Date.now(),
-      threads: [...state.threads.values()].map((thread) => ({
+      threads: [...state.threads.values()].filter((thread) => thread.messages.length > 0).map((thread) => ({
         userKey: thread.userKey,
         username: thread.username,
         displayName: thread.displayName,
@@ -1885,6 +1910,11 @@
         return null;
       }
     };
+    const historyWithoutJoins = (raw) => {
+      const parsed = parseStoredJson(raw);
+      if (!Array.isArray(parsed?.threads)) return raw;
+      return JSON.stringify(TTDash.sanitizeDashboardSnapshot(parsed));
+    };
     const buildStorageBlobUrl = (raw, currentUrl, linkEl) => {
       if (currentUrl) URL.revokeObjectURL(currentUrl);
       if (!raw || !linkEl) {
@@ -1902,18 +1932,19 @@
     };
     const updateStorageLinks = () => {
       const historyRaw = localStorage.getItem(HISTORY_STORAGE_KEY);
+      const visibleHistoryRaw = historyWithoutJoins(historyRaw);
       const profileRaw = localStorage.getItem(PROFILE_STORAGE_KEY);
-      historyDataUrl = buildStorageBlobUrl(historyRaw, historyDataUrl, viewHistoryLink);
+      historyDataUrl = buildStorageBlobUrl(visibleHistoryRaw, historyDataUrl, viewHistoryLink);
       profileDataUrl = buildStorageBlobUrl(profileRaw, profileDataUrl, viewUserDataLink);
       if (!storageStatus) return;
-      const historyParsed = parseStoredJson(historyRaw);
+      const historyParsed = parseStoredJson(visibleHistoryRaw);
       const profileParsed = parseStoredJson(profileRaw);
       const historyCount = Array.isArray(historyParsed?.threads) ? historyParsed.threads.length : 0;
       const profileEntries = Array.isArray(profileParsed) ? profileParsed : profileParsed?.profiles;
       const profileCount = Array.isArray(profileEntries) ? profileEntries.length : 0;
       const historySavedAt = historyParsed?.savedAt ? new Date(historyParsed.savedAt).toLocaleString() : "n/a";
       const profileSavedAt = profileParsed?.savedAt ? new Date(profileParsed.savedAt).toLocaleString() : "n/a";
-      const historyText = historyRaw
+      const historyText = visibleHistoryRaw
         ? `${historyCount} conversations saved (last ${historySavedAt})`
         : "No conversation history saved";
       const profileText = profileRaw
@@ -2016,7 +2047,6 @@
         gifts: giftsEnabled,
         shares: sharesEnabled,
         follows: config.rawFeedIncludeFollows ?? true,
-        joins: config.rawFeedIncludeJoins ?? true,
         subs: config.rawFeedIncludeSubs ?? true,
       };
       state.crowdEventFilters = {
@@ -2024,7 +2054,6 @@
         gifts: config.crowdIncludeGifts ?? true,
         shares: config.crowdIncludeShares ?? true,
         follows: config.crowdIncludeFollows ?? true,
-        joins: config.crowdIncludeJoins ?? true,
         subs: config.crowdIncludeSubs ?? true,
       };
       updateTrollModeIndicator();
@@ -2044,13 +2073,11 @@
         rawFeedIncludeGifts: config.rawFeedIncludeGifts,
         rawFeedIncludeShares: config.rawFeedIncludeShares,
         rawFeedIncludeFollows: config.rawFeedIncludeFollows,
-        rawFeedIncludeJoins: config.rawFeedIncludeJoins,
         rawFeedIncludeSubs: config.rawFeedIncludeSubs,
         crowdIncludeComments: config.crowdIncludeComments,
         crowdIncludeGifts: config.crowdIncludeGifts,
         crowdIncludeShares: config.crowdIncludeShares,
         crowdIncludeFollows: config.crowdIncludeFollows,
-        crowdIncludeJoins: config.crowdIncludeJoins,
         crowdIncludeSubs: config.crowdIncludeSubs,
         nameFormat: config.nameFormat,
         thankYouReminderSeconds: config.thankYouReminderSeconds,
@@ -2111,6 +2138,11 @@
         historyMaxMessages: config.historyMaxMessages,
         historyRetentionDays: config.historyRetentionDays,
       };
+      Object.assign(entries, TTDash.persistentSettingEntries(
+        config,
+        DEFAULT_CONFIG,
+        ["qaImages", "tikfinityScreens", "resetSettings"],
+      ));
       Object.entries(entries).forEach(([key, value]) => {
         if (value === undefined || value === null) return;
         params.set(key, typeof value === "boolean" ? String(value) : value);
@@ -2283,13 +2315,11 @@
     const rawFeedIncludeGiftsToggle = document.getElementById("rawFeedIncludeGifts");
     const rawFeedIncludeSharesToggle = document.getElementById("rawFeedIncludeShares");
     const rawFeedIncludeFollowsToggle = document.getElementById("rawFeedIncludeFollows");
-    const rawFeedIncludeJoinsToggle = document.getElementById("rawFeedIncludeJoins");
     const rawFeedIncludeSubsToggle = document.getElementById("rawFeedIncludeSubs");
     const crowdIncludeCommentsToggle = document.getElementById("crowdIncludeComments");
     const crowdIncludeGiftsToggle = document.getElementById("crowdIncludeGifts");
     const crowdIncludeSharesToggle = document.getElementById("crowdIncludeShares");
     const crowdIncludeFollowsToggle = document.getElementById("crowdIncludeFollows");
-    const crowdIncludeJoinsToggle = document.getElementById("crowdIncludeJoins");
     const crowdIncludeSubsToggle = document.getElementById("crowdIncludeSubs");
     const crowdSnoozeMinutesInput = document.getElementById("crowdSnoozeMinutes");
     const crowdHideMinutesInput = document.getElementById("crowdHideMinutes");
@@ -2689,22 +2719,23 @@
       state.likeBoard.byUser.set(userKey, entry);
     };
     const RAW_FEED_LIMIT = 800;
-    const RAW_FEED_TYPE_KEYS = { gift: "gifts", share: "shares", comment: "comments", follow: "follows", join: "joins", subscription: "subs" };
+    const RAW_FEED_TYPE_KEYS = { gift: "gifts", share: "shares", comment: "comments", follow: "follows", subscription: "subs" };
     const rawFeedTypeLabel = (type) => {
       switch (type) {
         case "gift": return "Gift";
         case "share": return "Share";
         case "follow": return "Follow";
-        case "join": return "Join";
         case "subscription": return "Subscription";
         default: return "Comment";
       }
     };
     const rawFeedTypeEnabled = (type) => {
+      if (type === "join") return false;
       const key = RAW_FEED_TYPE_KEYS[type] || "comments";
       return state.rawFeedFilters[key] ?? true;
     };
     const crowdEventTypeEnabled = (type) => {
+      if (type === "join") return false;
       const key = RAW_FEED_TYPE_KEYS[type] || "comments";
       return state.crowdEventFilters[key] ?? true;
     };
@@ -2819,9 +2850,7 @@
     }
 
     function ingestJoin(data) {
-      const { username, userKey, avatarUrl, displayName } = getUserIdentity(data);
-      mergeLikerIdentity({ userKey, username, displayName, avatarUrl });
-      applyComment({ userKey, username, displayName, text: "joined the live", at: Date.now(), avatarUrl, type: "join" });
+      return;
     }
 
     function ingestGift(data) {
@@ -2898,15 +2927,37 @@
 
     const seenEvents = new Map();
     function unwrapEvent(raw) { let outer; try { outer = typeof raw === "string" ? JSON.parse(raw) : raw; } catch { return null; } let inner = outer?.parsed; if (!inner && typeof outer?.raw === "string") { try { inner = JSON.parse(outer.raw); } catch {} } if (!inner) inner = outer; return { outer, inner }; }
+    function adaptCanonicalEvent(eventObject) {
+      if (!eventObject?.type || eventObject?.provider_type !== "tiktok" || !eventObject?.payload) return eventObject;
+      const payload = eventObject.payload || {};
+      const actor = payload.actor || {};
+      const safeDisplayName = actor.display_name || actor.unique_id;
+      const actorAvatar = actor.avatar_url || actor.avatar_thumb || actor.avatarUrl || actor.avatarThumb || actor.profile_picture_url || actor.profilePictureUrl || actor.avatar;
+      const map = {
+        "event.chat.message": { event: "chat", data: { comment: payload.message, userId: actor.user_id, uniqueId: actor.unique_id, nickname: safeDisplayName, avatarUrl: actorAvatar, raw: payload } },
+        "event.gift.received": { event: "gift", data: { giftName: payload.gift?.name, repeatCount: payload.gift?.per_tap_count, repeatEnd: payload.gift?.is_streak_complete, diamondCount: payload.gift?.diamonds_per_gift, giftId: payload.gift?.gift_id, userId: actor.user_id, uniqueId: actor.unique_id, nickname: safeDisplayName, avatarUrl: actorAvatar, raw: payload } },
+        "event.like.updated": { event: "like", data: { likeCount: payload.like?.delta, totalLikeCount: payload.like?.total, userId: actor.user_id, uniqueId: actor.unique_id, nickname: safeDisplayName, avatarUrl: actorAvatar, raw: payload } },
+        "event.viewer.count.updated": { event: "roomUser", data: { viewerCount: payload.room?.viewer_count, raw: payload } },
+        "event.follow.created": { event: "follow", data: { userId: actor.user_id, uniqueId: actor.unique_id, nickname: safeDisplayName, avatarUrl: actorAvatar, raw: payload } },
+        "event.member.joined": { event: "member", data: { userId: actor.user_id, uniqueId: actor.unique_id, nickname: safeDisplayName, avatarUrl: actorAvatar, raw: payload } },
+        "event.share.created": { event: "share", data: { userId: actor.user_id, uniqueId: actor.unique_id, nickname: safeDisplayName, avatarUrl: actorAvatar, raw: payload } },
+        "event.stream.status": { event: "stream", data: { ...(payload || {}), raw: payload } }
+      };
+      const adapted = map[eventObject.type] || eventObject;
+      if (DEBUG && adapted !== eventObject) console.log("[adapter]", eventObject.type, "→", adapted.event);
+      return adapted;
+    }
 
     function routeEvent(raw) {
       const unwrapped = unwrapEvent(raw); if (!unwrapped) return;
-      const { inner } = unwrapped;
+      let { inner } = unwrapped;
+      inner = adaptCanonicalEvent(inner);
       const eventName = inner.event || inner.type || inner.action || inner.cmd || "";
       const data = inner.data ?? inner.payload ?? inner;
       const nested = Array.isArray(data?.events) ? data.events : null;
       if (nested?.length) nested.forEach((ev) => routeEvent(ev));
       const key = (eventName || "(unknown)").toLowerCase();
+      if (["member", "join", "user_join"].includes(key)) { ingestJoin(data); return; }
       seenEvents.set(key, (seenEvents.get(key) || 0) + 1);
       const payloadLooksChatty = !!(data && (data.comment || data.text || data.message || data.msg || data.content || typeof data === "string"));
       switch (key) {
@@ -2968,6 +3019,7 @@
     }
 
     function applyComment({ userKey, username, displayName, text, at, avatarUrl, type = "comment", coins = 0 }) {
+      if (type === "join") return null;
       const t = ensureThread(userKey, { username, displayName });
       const isOpen = state.openUser === userKey;
       const message = { id: uuid(), text, at, type, coins, unread: !isOpen };
@@ -3200,7 +3252,8 @@
         shownCount += 1;
       });
       if (!filtered.length) threadList.innerHTML = '<div class="empty">No conversations match this view.</div>';
-      listMeta.textContent = `${shownCount} shown • ${state.threads.size} total conversations`;
+      const totalConversations = [...state.threads.values()].filter((thread) => thread.messages.length > 0).length;
+      listMeta.textContent = `${shownCount} shown • ${totalConversations} total conversations`;
       renderActive();
     }
 
@@ -3761,13 +3814,11 @@
       if (rawFeedIncludeGiftsToggle) rawFeedIncludeGiftsToggle.checked = state.rawFeedFilters.gifts;
       if (rawFeedIncludeSharesToggle) rawFeedIncludeSharesToggle.checked = state.rawFeedFilters.shares;
       if (rawFeedIncludeFollowsToggle) rawFeedIncludeFollowsToggle.checked = state.rawFeedFilters.follows;
-      if (rawFeedIncludeJoinsToggle) rawFeedIncludeJoinsToggle.checked = state.rawFeedFilters.joins;
       if (rawFeedIncludeSubsToggle) rawFeedIncludeSubsToggle.checked = state.rawFeedFilters.subs;
       if (crowdIncludeCommentsToggle) crowdIncludeCommentsToggle.checked = state.crowdEventFilters.comments;
       if (crowdIncludeGiftsToggle) crowdIncludeGiftsToggle.checked = state.crowdEventFilters.gifts;
       if (crowdIncludeSharesToggle) crowdIncludeSharesToggle.checked = state.crowdEventFilters.shares;
       if (crowdIncludeFollowsToggle) crowdIncludeFollowsToggle.checked = state.crowdEventFilters.follows;
-      if (crowdIncludeJoinsToggle) crowdIncludeJoinsToggle.checked = state.crowdEventFilters.joins;
       if (crowdIncludeSubsToggle) crowdIncludeSubsToggle.checked = state.crowdEventFilters.subs;
       if (crowdSnoozeMinutesInput) crowdSnoozeMinutesInput.value = String(state.settings.crowdSnoozeMinutes ?? "");
       if (crowdHideMinutesInput) crowdHideMinutesInput.value = String(state.settings.crowdHideMinutes ?? "");
@@ -4466,13 +4517,11 @@
     if (rawFeedIncludeGiftsToggle) rawFeedIncludeGiftsToggle.onchange = () => setRawFeedFilter("gifts", "rawFeedIncludeGifts", rawFeedIncludeGiftsToggle);
     if (rawFeedIncludeSharesToggle) rawFeedIncludeSharesToggle.onchange = () => setRawFeedFilter("shares", "rawFeedIncludeShares", rawFeedIncludeSharesToggle);
     if (rawFeedIncludeFollowsToggle) rawFeedIncludeFollowsToggle.onchange = () => setRawFeedFilter("follows", "rawFeedIncludeFollows", rawFeedIncludeFollowsToggle);
-    if (rawFeedIncludeJoinsToggle) rawFeedIncludeJoinsToggle.onchange = () => setRawFeedFilter("joins", "rawFeedIncludeJoins", rawFeedIncludeJoinsToggle);
     if (rawFeedIncludeSubsToggle) rawFeedIncludeSubsToggle.onchange = () => setRawFeedFilter("subs", "rawFeedIncludeSubs", rawFeedIncludeSubsToggle);
     if (crowdIncludeCommentsToggle) crowdIncludeCommentsToggle.onchange = () => setCrowdEventFilter("comments", "crowdIncludeComments", crowdIncludeCommentsToggle);
     if (crowdIncludeGiftsToggle) crowdIncludeGiftsToggle.onchange = () => setCrowdEventFilter("gifts", "crowdIncludeGifts", crowdIncludeGiftsToggle);
     if (crowdIncludeSharesToggle) crowdIncludeSharesToggle.onchange = () => setCrowdEventFilter("shares", "crowdIncludeShares", crowdIncludeSharesToggle);
     if (crowdIncludeFollowsToggle) crowdIncludeFollowsToggle.onchange = () => setCrowdEventFilter("follows", "crowdIncludeFollows", crowdIncludeFollowsToggle);
-    if (crowdIncludeJoinsToggle) crowdIncludeJoinsToggle.onchange = () => setCrowdEventFilter("joins", "crowdIncludeJoins", crowdIncludeJoinsToggle);
     if (crowdIncludeSubsToggle) crowdIncludeSubsToggle.onchange = () => setCrowdEventFilter("subs", "crowdIncludeSubs", crowdIncludeSubsToggle);
     const setCrowdInactivityMinutes = () => {
       const snoozeValue = clampNumber(crowdSnoozeMinutesInput?.value, { min: 1, max: 120, fallback: DEFAULT_CONFIG.crowdSnoozeMinutes });
@@ -4717,7 +4766,7 @@
         countPill.textContent = `${unread} unread • ${eligible.length} feed events`;
         return;
       }
-      const total = state.threads.size;
+      const total = [...state.threads.values()].filter((thread) => thread.messages.length > 0).length;
       const unread = [...state.threads.values()].reduce((sum, thread) => sum + getThreadUnreadCount(thread), 0);
       countPill.textContent = `${unread} unread • ${total} conversations`;
     }

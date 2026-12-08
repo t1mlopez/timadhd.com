@@ -32,7 +32,7 @@
 
     * { box-sizing: border-box; }
     html, body { min-height: 100%; }
-    html { min-width: 1400px; min-height: 900px; }
+    html { min-width: 0; min-height: 100%; }
     body {
       margin: 0;
       font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
@@ -40,7 +40,7 @@
       background: radial-gradient(circle at 10% 20%, rgba(110, 231, 255, 0.08), transparent 35%),
                   radial-gradient(circle at 80% 0%, rgba(168, 85, 247, 0.1), transparent 30%),
                   var(--bg);
-      min-width: 1400px;
+      min-width: 0;
       height: 100vh;
       min-height: 900px;
       width: 100%;
@@ -85,6 +85,15 @@
     .surface { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 12px; height: 100%; display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden; }
     .rowBetween { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .sidebarOptions { border-bottom: 1px solid var(--line); padding-bottom: 8px; }
+    .sidebarOptions > summary, .eventFilterMenu > summary { cursor: pointer; color: var(--text); font-size: 13px; padding: 6px 2px; }
+    .sidebarOptions > summary { font-weight: 700; }
+    .sidebarOptions[open] > summary { margin-bottom: 8px; }
+    .eventFilterMenu { position: relative; width: max-content; max-width: 100%; }
+    .eventFilterMenu > summary { border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; color: var(--muted); list-style-position: inside; }
+    .eventFilterChoices { display: grid; gap: 7px; padding: 10px; margin-top: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+    .eventFilterChoices label { display: flex; align-items: center; gap: 8px; font-size: 13px; cursor: pointer; }
+    .eventFilterChoices input { accent-color: var(--accent); }
     .activeWrap { border: 1px dashed var(--line); border-radius: 12px; padding: 8px; background: rgba(255,255,255,0.02); }
     .activeBox { min-height: 96px; display: flex; align-items: stretch; }
     .activeBox.highVolume { min-height: 64px; }
@@ -107,6 +116,15 @@
     .toggle-label { color: var(--text); font-weight: 700; letter-spacing: -0.2px; }
     .toggle input:checked ~ .toggle-label { color: var(--accent); }
 
+    .segmentedControl { display: inline-flex; align-items: center; gap: 6px; }
+    .segmentedLabel { color: var(--muted); font-size: 12px; font-weight: 700; }
+    .segmentedToggle { display: inline-flex; padding: 2px; border: 1px solid var(--line); border-radius: 12px; background: rgba(255, 255, 255, 0.03); }
+    .segmentedToggle label { position: relative; cursor: pointer; user-select: none; }
+    .segmentedToggle input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+    .segmentedToggle span { display: block; padding: 6px 9px; border-radius: 9px; color: var(--muted); font-size: 12px; line-height: 1; transition: all 0.2s ease; }
+    .segmentedToggle input:checked + span { color: var(--text); background: rgba(126, 242, 255, 0.16); box-shadow: 0 0 0 1px rgba(126, 242, 255, 0.45); }
+    .segmentedToggle input:focus-visible + span { outline: 2px solid rgba(126,242,255,0.6); outline-offset: 1px; }
+
     .input { background: rgba(255, 255, 255, 0.04); border: 1px solid var(--line); border-radius: 12px; padding: 9px 12px; color: var(--text); min-width: 200px; width: 100%; }
     .input.sm { max-width: 320px; }
 
@@ -120,6 +138,9 @@
     .card.selected { outline: 2px solid rgba(126, 242, 255, 0.6); }
     .card.priority { border-color: rgba(251, 191, 36, 0.7); box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.35), 0 12px 28px rgba(251, 191, 36, 0.2); }
     .card.priority:hover { border-color: rgba(251, 191, 36, 0.9); box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.5), 0 14px 32px rgba(251, 191, 36, 0.26); }
+    .card.stale { border-color: rgba(251, 191, 36, 0.58); }
+    .card.long-wait { border-color: rgba(248, 113, 113, 0.88); box-shadow: 0 0 0 2px rgba(248, 113, 113, 0.18), 0 12px 30px rgba(248, 113, 113, 0.16); }
+    .waitBadge { color: var(--warning); font-weight: 700; }
 
     .avatar { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-weight: 800; background: linear-gradient(135deg, rgba(126, 242, 255, 0.2), rgba(168, 85, 247, 0.2)); color: var(--text); border: 1px solid var(--line); background-size: cover; background-position: center; background-repeat: no-repeat; }
     .detailAvatarTrigger { cursor: pointer; }
@@ -159,7 +180,6 @@
     .rawFeedBadge.gift { background: var(--gift-bg); border-color: var(--gift-border); }
     .rawFeedBadge.share { background: var(--share-bg); border-color: var(--share-border); }
     .rawFeedBadge.follow { background: rgba(88, 240, 167, 0.16); border-color: rgba(88, 240, 167, 0.45); }
-    .rawFeedBadge.join { background: rgba(126, 242, 255, 0.16); border-color: rgba(126, 242, 255, 0.45); }
     .rawFeedBadge.subscription { background: rgba(168, 85, 247, 0.16); border-color: rgba(168, 85, 247, 0.45); }
     .rawFeedCard.rawHighlight { background: rgba(126, 242, 255, 0.12); border-color: rgba(126, 242, 255, 0.6); box-shadow: 0 10px 36px rgba(126, 242, 255, 0.22); }
 
@@ -307,6 +327,33 @@
     .collapsible { display: grid; gap: 8px; }
     .collapsible.hidden { display: none; }
     .pill.tiny { padding: 4px 6px; font-size: 11px; }
+    .alertBanner, .storageBanner { margin: 10px 14px 0; padding: 12px 14px; border-radius: 14px; display: none; align-items: center; justify-content: space-between; gap: 12px; z-index: 8; }
+    .alertBanner.show, .storageBanner.show { display: flex; }
+    .alertBanner { color: #fff7ed; background: linear-gradient(135deg, rgba(194,65,12,.96), rgba(190,24,93,.96)); border: 1px solid rgba(255,255,255,.28); box-shadow: var(--shadow); }
+    .storageBanner { color: #fff7ed; background: rgba(146,64,14,.94); border: 1px solid rgba(251,191,36,.55); }
+    .toolLauncher { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+    .toolLauncher a { text-decoration: none; }
+    body[data-display-mode="small"] { font-size: 14px; }
+    body[data-display-mode="small"] .grid { grid-template-columns: 420px 1fr 360px; }
+    body[data-display-mode="large"] { font-size: 18px; }
+    body[data-display-mode="magnified"] { font-size: 21px; overflow: auto; }
+    body[data-display-mode="magnified"] .grid { grid-template-columns: minmax(360px, .9fr) minmax(520px, 1.3fr); height: auto; }
+    body[data-display-mode="magnified"] #streamPanel { grid-column: 1 / -1; }
+    @media (max-width: 1100px) {
+      body { overflow: auto; min-height: 100vh; height: auto; }
+      header { position: static; grid-template-columns: 1fr; }
+      .statsTop { grid-template-columns: repeat(3, minmax(90px, 1fr)); }
+      main { overflow: visible; }
+      .grid, body[data-display-mode] .grid { grid-template-columns: 1fr; height: auto; }
+      .surface { min-height: 420px; }
+      body[data-display-mode="magnified"] #streamPanel { grid-column: auto; }
+    }
+    @media (max-width: 560px) {
+      .statsTop { grid-template-columns: repeat(2, minmax(80px, 1fr)); }
+      main { padding: 8px; }
+      .alertBanner, .storageBanner { margin: 8px; }
+      .select, .input { min-width: 0; }
+    }
   </style>
   <style id="overlayCustomStyle"></style>
 </head>
@@ -327,6 +374,11 @@
     </div>
     <div class="row">
       <button class="pill" id="openHelp">Help</button>
+      <span class="toolLauncher" aria-label="Open dashboard tools">
+        <a class="pill" href="crowd-control.html" target="_blank" rel="noreferrer">Crowd Control</a>
+        <a class="pill" href="overlay.html" target="_blank" rel="noreferrer">Overlay</a>
+        <a class="pill" href="qa-overlay.html" target="_blank" rel="noreferrer">Q&amp;A</a>
+      </span>
       <a href="https://buymeacoffee.com/timadhd" target="_blank" class="pill" style="text-decoration:none;">Donate</a>
       <a href="https://www.tiktok.com/@tim.adhd" target="_blank" class="pill" style="text-decoration:none;">Follow @tim.adhd</a>
       <select class="select pill" id="demoThemeSelect" style="display:none;" aria-label="Select a theme for demo mode"></select>
@@ -338,9 +390,17 @@
     </div>
   </header>
 
+  <div class="alertBanner" id="bigGiftAlert" role="alert" aria-live="assertive">
+    <strong id="bigGiftAlertText">Large gift received</strong>
+    <button class="chip-ghost" id="dismissBigGiftAlert" type="button">Dismiss</button>
+  </div>
+  <div class="storageBanner" id="storageBanner" role="status" aria-live="polite"></div>
+
   <main>
     <section class="grid">
       <div class="surface" id="threadsPanel">
+        <details class="sidebarOptions" open>
+          <summary>Conversation options</summary>
         <div class="rowBetween">
           <div class="row">
             <button class="chip" data-filter="all">All</button>
@@ -348,6 +408,8 @@
             <button class="chip" data-filter="priority">Priority</button>
             <button class="chip" data-filter="nonpriority">Hide priority</button>
             <button class="chip" data-filter="recent">Last 5 min</button>
+            <button class="chip" data-filter="archived">Archived</button>
+            <button class="chip-ghost" id="archiveAllConversations">Archive All</button>
             <button class="chip-ghost" id="jumpNewest">Jump to newest</button>
             <label class="toggle" for="highVolumeToolbarToggle">
               <input type="checkbox" id="highVolumeToolbarToggle" aria-label="High-volume mode" />
@@ -364,7 +426,32 @@
         </div>
         <div class="row" style="margin-bottom:8px;">
           <input class="input" id="search" placeholder="Search conversations or text" />
+          <div class="segmentedControl">
+            <span class="segmentedLabel">Sort</span>
+            <div class="segmentedToggle" id="conversationSort" role="radiogroup" aria-label="Conversation sort">
+              <label><input type="radio" name="conversationSort" value="wait" /><span>Longest wait</span></label>
+              <label><input type="radio" name="conversationSort" value="recent" /><span>Most recent</span></label>
+            </div>
+          </div>
+          <div class="segmentedControl">
+            <span class="segmentedLabel">Direction</span>
+            <div class="segmentedToggle" id="conversationSortDirection" role="radiogroup" aria-label="Sort direction">
+              <label><input type="radio" name="conversationSortDirection" value="forward" /><span>Forward</span></label>
+              <label><input type="radio" name="conversationSortDirection" value="reverse" /><span>Reverse</span></label>
+            </div>
+          </div>
         </div>
+        <details class="eventFilterMenu" id="conversationEventFilters">
+          <summary>Display events</summary>
+          <div class="eventFilterChoices" aria-label="Conversation event filters">
+            <label><input type="checkbox" data-event-filter="comment"> Comments</label>
+            <label><input type="checkbox" data-event-filter="gift"> Gifts</label>
+            <label><input type="checkbox" data-event-filter="share"> Shares</label>
+            <label><input type="checkbox" data-event-filter="follow"> Follows</label>
+            <label><input type="checkbox" data-event-filter="subscription"> Subscriptions</label>
+          </div>
+        </details>
+        </details>
         <div class="activeWrap">
           <div class="metaLine">Active conversation</div>
           <div id="activeConversation" class="activeBox empty">No conversation selected.</div>
@@ -379,6 +466,7 @@
               <div class="metaLine">Overlay box</div>
               <div class="row" style="justify-content:flex-end; flex:1;">
                 <div class="metaLine" style="text-align:right;">Click + on a message to send it to the overlay.</div>
+                <button class="chip-ghost" id="clearOverlay" type="button">Clear overlay</button>
                 <button class="chip-ghost" id="toggleOverlay" type="button">Hide</button>
               </div>
             </div>
@@ -408,6 +496,8 @@
           <div class="row" style="justify-content: flex-end; gap:6px;">
             <div class="tagRow" id="detailTags"></div>
             <button class="chip-ghost" id="priorityToggle">☆ Priority</button>
+            <button class="chip-ghost" id="acknowledgeConversation">Acknowledge</button>
+            <button class="chip-ghost" id="archiveConversation">Archive</button>
             <button class="chip-ghost" id="toggleDetail">Close</button>
           </div>
         </div>
@@ -454,9 +544,23 @@
         <div class="streamList collapsible" id="followersList"></div>
         <div class="divider"></div>
         <div class="moduleHeader">
-          <div class="miniTitle">Top likers</div>
+          <div class="miniTitle">Leaderboard</div>
           <div class="row">
-            <button class="chip-ghost" id="resetLikes">Reset Counter</button>
+            <div class="segmentedControl">
+              <span class="segmentedLabel">Metric</span>
+              <div class="segmentedToggle" id="leaderboardMetric" role="radiogroup" aria-label="Leaderboard metric">
+                <label><input type="radio" name="leaderboardMetric" value="likes" /><span>Likes</span></label>
+                <label><input type="radio" name="leaderboardMetric" value="coins" /><span>Coins</span></label>
+              </div>
+            </div>
+            <div class="segmentedControl">
+              <span class="segmentedLabel">Scope</span>
+              <div class="segmentedToggle" id="leaderboardScope" role="radiogroup" aria-label="Leaderboard scope">
+                <label><input type="radio" name="leaderboardScope" value="session" /><span>This stream</span></label>
+                <label><input type="radio" name="leaderboardScope" value="lifetime" /><span>Lifetime</span></label>
+              </div>
+            </div>
+            <button class="chip-ghost" id="resetLikes">Reset session</button>
             <button class="chip-ghost" id="toggleLikers">Hide</button>
           </div>
         </div>
@@ -477,7 +581,8 @@
       </div>
       <div class="detailNotes">
         <input class="input" id="detailCustomName" placeholder="Custom display name" />
-        <textarea class="input" id="detailNotes" placeholder="Notes about this viewer"></textarea>
+        <textarea class="input" id="detailNotes" placeholder="General notes about this viewer"></textarea>
+        <textarea class="input" id="detailExperienceNotes" placeholder="Experience notes: prior topics, outcomes, preferences"></textarea>
       </div>
     </div>
   </div>
@@ -491,6 +596,10 @@
       <div class="settingsGrid">
         <div class="settingsCard">
           <div class="settingsCardHeader">Appearance</div>
+          <div>
+            <div class="metaLine">Display mode</div>
+            <select class="select" id="displayMode"><option value="small">Small</option><option value="standard">Standard</option><option value="large">Large</option><option value="magnified">Magnified</option></select>
+          </div>
           <div>
             <div class="metaLine">Theme</div>
             <select class="select" id="themeSelect">
@@ -523,6 +632,14 @@
         <div class="settingsCard">
           <div class="settingsCardHeader">Connection</div>
           <div>
+            <label class="metaLine" for="connectionPreset">Connection source</label>
+            <select class="select" id="connectionPreset">
+              <option value="tikfinity">TikFinity default</option>
+              <option value="customConnector">Custom connector default</option>
+              <option value="manual">Custom WebSocket URL</option>
+            </select>
+          </div>
+          <div>
             <div class="metaLine">WebSocket URL</div>
             <input class="input sm" id="wsUrl" placeholder="ws://localhost:21213/" />
           </div>
@@ -553,12 +670,29 @@
           </div>
         </div>
         <div class="settingsCard">
+          <div class="settingsCardHeader">Conversation event filters</div>
+          <div class="metaLine">Disabled event types are hidden from the conversation list controls and do not revive archived conversations.</div>
+          <label class="switch"><input type="checkbox" data-event-filter-setting="comment"> Comments</label><br>
+          <label class="switch"><input type="checkbox" data-event-filter-setting="gift"> Gifts</label><br>
+          <label class="switch"><input type="checkbox" data-event-filter-setting="share"> Shares</label><br>
+          <label class="switch"><input type="checkbox" data-event-filter-setting="follow"> Follows</label><br>
+          <label class="switch"><input type="checkbox" data-event-filter-setting="subscription"> Subscriptions</label>
+        </div>
+        <div class="settingsCard">
           <div class="settingsCardHeader">Thank-you reminders</div>
           <div>
             <div class="metaLine">Silent timer (seconds)</div>
             <input class="input sm" id="thankYouReminderSeconds" inputmode="numeric" placeholder="45" />
           </div>
           <div class="metaLine">After this timer, new gifts and followers will flash in the left widgets.</div>
+          <div>
+            <div class="metaLine">Big-gift alert threshold (coins)</div>
+            <input class="input sm" id="bigGiftThreshold" inputmode="numeric" placeholder="1000" />
+          </div>
+          <div>
+            <div class="metaLine">Stale / long-wait minutes</div>
+            <div class="row"><input class="input sm" id="staleMinutes" inputmode="numeric" placeholder="5" /><input class="input sm" id="longWaitMinutes" inputmode="numeric" placeholder="15" /></div>
+          </div>
         </div>
         <div class="settingsCard">
           <div class="settingsCardHeader">Overlay styling</div>
@@ -772,7 +906,6 @@
             <label class="switch"><input type="checkbox" id="rawFeedIncludeGifts"> Gifts</label><br>
             <label class="switch"><input type="checkbox" id="rawFeedIncludeShares"> Shares</label><br>
             <label class="switch"><input type="checkbox" id="rawFeedIncludeFollows"> Follows</label><br>
-            <label class="switch"><input type="checkbox" id="rawFeedIncludeJoins"> Joins</label><br>
             <label class="switch"><input type="checkbox" id="rawFeedIncludeSubs"> Subscriptions</label><br>
           </div>
         </div>
@@ -859,12 +992,17 @@
     </div>
   </div>
 
+  <script src="assets/js/model.js"></script>
+  <script src="assets/js/event-adapter.js"></script>
+  <script src="assets/js/leaderboard.js"></script>
+  <script src="assets/js/settings.js"></script>
+  <script src="assets/js/storage.js"></script>
   <script>
     const params = new URLSearchParams(location.search);
     const DEBUG = params.get("debug") === "true";
     const DEMO = params.get("demo") === "true";
-    const BUILD_VERSION = "0.2.0.1";
-    const BUILD_DISPLAY = "2026-01-13 08:53:18 UTC";
+    const BUILD_VERSION = "3.0.0-beta.1";
+    const BUILD_DISPLAY = "2026-09-22 beta";
     const TIKFINITY_SCREEN_COUNT = 8;
     const TIKFINITY_OVERLAY_SIZES = ["full", "half", "quarter"];
     const TIKFINITY_OVERLAY_SIZE_LABELS = { full: "Full", half: "1/2", quarter: "1/4" };
@@ -930,6 +1068,7 @@
 
     const DEFAULT_CONFIG = {
       wsUrl: params.get("wsUrl") || "ws://localhost:21213/",
+      connectionPreset: params.get("connectionPreset") || "tikfinity",
       theme: params.get("theme") || "midnight",
       autoConnect: params.get("autoConnect") === "true" || params.get("autoConnect") === null,
       seedDemo: params.get("seedDemo") === "true" || false,
@@ -941,7 +1080,6 @@
       rawFeedIncludeGifts: params.get("rawFeedIncludeGifts") === "true" || params.get("rawFeedIncludeGifts") === null,
       rawFeedIncludeShares: params.get("rawFeedIncludeShares") === "true" || params.get("rawFeedIncludeShares") === null,
       rawFeedIncludeFollows: params.get("rawFeedIncludeFollows") === "true" || params.get("rawFeedIncludeFollows") === null,
-      rawFeedIncludeJoins: params.get("rawFeedIncludeJoins") === "true" || params.get("rawFeedIncludeJoins") === null,
       rawFeedIncludeSubs: params.get("rawFeedIncludeSubs") === "true" || params.get("rawFeedIncludeSubs") === null,
       nameFormat: params.get("nameFormat") || "display",
       thankYouReminderSeconds: parseIntParam("thankYouReminderSeconds", 45),
@@ -977,8 +1115,8 @@
       qaContainerWidth: parseIntParam("qaContainerWidth", 1280),
       qaContainerHeight: parseIntParam("qaContainerHeight", 720),
       qaImages: parseQaImagesFromParams(),
-      trollModeEnabled: false,
-      trollModeIncludeCorner: false,
+      trollModeEnabled: params.get("trollModeEnabled") === "true" || false,
+      trollModeIncludeCorner: params.get("trollModeIncludeCorner") === "true" || false,
       hideForeignReplies: params.get("hideForeignReplies") === "true" || false,
       hostUsername: params.get("hostUsername") || "",
       tikfinityCid: params.get("tikfinityCid") || "",
@@ -993,6 +1131,21 @@
       hideShares: params.get("hideShares") === "true" || false,
       historyMaxMessages: parseIntParam("historyMaxMessages", 2000),
       historyRetentionDays: parseIntParam("historyRetentionDays", 30),
+      displayMode: params.get("displayMode") || "standard",
+      conversationSort: params.get("conversationSort") || "wait",
+      conversationSortDirection: params.get("conversationSortDirection") || "forward",
+      priorityFirst: params.get("priorityFirst") !== "false",
+      staleMinutes: parseIntParam("staleMinutes", 5),
+      longWaitMinutes: parseIntParam("longWaitMinutes", 15),
+      bigGiftThreshold: parseIntParam("bigGiftThreshold", 1000),
+      leaderboardMetric: params.get("leaderboardMetric") || "likes",
+      leaderboardScope: params.get("leaderboardScope") || "session",
+      overlayPreset: params.get("overlayPreset") || "classic",
+      eventFilterComments: params.get("eventFilterComments") !== "false",
+      eventFilterGifts: params.get("eventFilterGifts") !== "false",
+      eventFilterShares: params.get("eventFilterShares") !== "false",
+      eventFilterFollows: params.get("eventFilterFollows") !== "false",
+      eventFilterSubscriptions: params.get("eventFilterSubscriptions") !== "false",
     };
 
     const THEMES = {
@@ -1044,7 +1197,7 @@
       search: "",
       openUser: null,
       rawFeed: [],
-      rawFeedFilters: { comments: true, gifts: true, shares: true, follows: true, joins: true, subs: true },
+      rawFeedFilters: { comments: true, gifts: true, shares: true, follows: true, subs: true },
       rawFeedFocusUser: null,
       highlighted: null,
       readWindow: null,
@@ -1099,6 +1252,10 @@
       },
       live: { viewers: 0, gifts: 0, coins: 0, giftStream: [], followers: [], lastViewerUpdate: 0 },
       likeBoard: { byUser: new Map() },
+      conversationEventFilters: {},
+      contributionState: null,
+      dashboardStore: null,
+      storageStatus: null,
     };
     state.overlay = null;
     let popoverHideTimeout = null;
@@ -1177,8 +1334,34 @@
       return DEMO_IDENTITIES[userKey];
     };
 
-    function loadConfig() { try { const saved = JSON.parse(localStorage.getItem("ttdashConfig") || "{}"); return { ...DEFAULT_CONFIG, ...saved }; } catch { return { ...DEFAULT_CONFIG }; } }
-    function saveConfig() { localStorage.setItem("ttdashConfig", JSON.stringify(config)); }
+    function loadConfig() {
+      let saved = {};
+      try { saved = JSON.parse(localStorage.getItem("ttdashConfig") || "{}"); } catch { saved = {}; }
+      const qaImageParams = Array.from({ length: QA_IMAGE_COUNT }, (_, idx) => idx + 1)
+        .flatMap((image) => [`qaImage${image}Enabled`, `qaImage${image}Url`, `qaImage${image}Duration`]);
+      const tikfinityParams = Array.from({ length: TIKFINITY_SCREEN_COUNT }, (_, idx) => idx + 1)
+        .flatMap((screen) => [
+          `tikfinityScreen${screen}Enabled`, `tikfinityScreen${screen}Size`, `tikfinityScreen${screen}Vertical`,
+          `tikfinityScreen${screen}Horizontal`, `tikfinityScreen${screen}Position`, `tikfinityScreen${screen}Opacity`,
+        ]);
+      const merged = TTDash.mergePersistedSettings({
+        defaults: DEFAULT_CONFIG,
+        saved,
+        params,
+        paramKeys: { qaImages: qaImageParams, tikfinityScreens: tikfinityParams },
+        transientKeys: ["resetSettings"],
+      });
+      if (!params.has("connectionPreset") && !Object.prototype.hasOwnProperty.call(saved, "connectionPreset")) {
+        merged.connectionPreset = merged.wsUrl === "ws://localhost:21213/" ? "tikfinity"
+          : merged.wsUrl === "ws://127.0.0.1:4571" ? "customConnector" : "manual";
+      }
+      return merged;
+    }
+    function saveConfig() {
+      const persisted = { ...config };
+      delete persisted.resetSettings;
+      localStorage.setItem("ttdashConfig", JSON.stringify(persisted));
+    }
     const overlayChannel = "BroadcastChannel" in window ? new BroadcastChannel(OVERLAY_CHANNEL_NAME) : null;
     const broadcastOverlaySelection = (selection) => {
       if (!overlayChannel) return;
@@ -1214,17 +1397,22 @@
       };
     });
     const isMessageUnread = (message) => message?.unread !== false;
+    const isMessageAcknowledged = (message) => Boolean(message?.acknowledgedAt);
     const normalizeStoredMessage = (message) => ({
       id: message.id || uuid(),
+      providerEventId: message.providerEventId || null,
       text: String(message.text ?? ""),
       at: normalizeTime(message.at),
       type: message.type || "comment",
       unread: isMessageUnread(message),
+      acknowledgedAt: normalizeOptionalTime(message.acknowledgedAt),
       coins: Number(message.coins) || 0,
     });
     const normalizeStoredThread = (thread) => {
       const lastReadAt = normalizeOptionalTime(thread.lastReadAt);
-      const messages = Array.isArray(thread.messages) ? thread.messages.map(normalizeStoredMessage) : [];
+      const messages = Array.isArray(thread.messages)
+        ? thread.messages.map(normalizeStoredMessage).filter((message) => message.type !== "join")
+        : [];
       if (lastReadAt) {
         messages.forEach((message) => {
           if (message.at <= lastReadAt) message.unread = false;
@@ -1246,7 +1434,7 @@
         commentCount: Number(thread.commentCount) || 0,
         unread: 0,
         firstUnreadAt: null,
-        shelvedAt: thread.shelvedAt ?? null,
+        shelvedAt: thread.archivedAt ?? thread.shelvedAt ?? null,
       };
     };
     const computeUnreadState = (thread) => {
@@ -1305,10 +1493,11 @@
           .map((entry) => ({
             userKey: String(entry.userKey || "").trim(),
             customName: String(entry.customName || "").trim(),
-            notes: String(entry.notes || "").trim(),
+            generalNotes: String(entry.generalNotes ?? entry.notes ?? "").trim(),
+            experienceNotes: String(entry.experienceNotes || "").trim(),
             updatedAt: Number(entry.updatedAt) || 0,
           }))
-          .filter((entry) => entry.userKey && (entry.customName || entry.notes));
+          .filter((entry) => entry.userKey && (entry.customName || entry.generalNotes || entry.experienceNotes));
         return new Map(profiles.map((profile) => [profile.userKey, profile]));
       } catch {
         return new Map();
@@ -1319,10 +1508,11 @@
         .map((profile) => ({
           userKey: profile.userKey,
           customName: String(profile.customName || "").trim(),
-          notes: String(profile.notes || "").trim(),
+          generalNotes: String(profile.generalNotes ?? profile.notes ?? "").trim(),
+          experienceNotes: String(profile.experienceNotes || "").trim(),
           updatedAt: Number(profile.updatedAt) || Date.now(),
         }))
-        .filter((profile) => profile.userKey && (profile.customName || profile.notes));
+        .filter((profile) => profile.userKey && (profile.customName || profile.generalNotes || profile.experienceNotes));
       const payload = {
         version: 1,
         savedAt: Date.now(),
@@ -1335,7 +1525,7 @@
       if (!userKey) return null;
       let profile = state.userProfiles.get(userKey);
       if (!profile) {
-        profile = { userKey, customName: "", notes: "", updatedAt: 0 };
+        profile = { userKey, customName: "", generalNotes: "", experienceNotes: "", updatedAt: 0 };
         state.userProfiles.set(userKey, profile);
       }
       return profile;
@@ -1345,29 +1535,35 @@
       if (!profile) return;
       const next = { ...profile, ...updates, updatedAt: Date.now() };
       const customName = String(next.customName || "").trim();
-      const notes = String(next.notes || "").trim();
-      if (!customName && !notes) {
+      const generalNotes = String(next.generalNotes ?? next.notes ?? "").trim();
+      const experienceNotes = String(next.experienceNotes || "").trim();
+      if (!customName && !generalNotes && !experienceNotes) {
         state.userProfiles.delete(userKey);
       } else {
         next.customName = customName;
-        next.notes = notes;
+        next.generalNotes = generalNotes;
+        next.experienceNotes = experienceNotes;
+        delete next.notes;
         state.userProfiles.set(userKey, next);
       }
       saveProfiles();
+      persistParticipantDurably(userKey);
     };
     const buildHistorySnapshot = () => ({
       version: HISTORY_VERSION,
       savedAt: Date.now(),
-      threads: [...state.threads.values()].map((thread) => ({
+      threads: [...state.threads.values()].filter((thread) => thread.messages.length > 0).map((thread) => ({
         userKey: thread.userKey,
         username: thread.username,
         displayName: thread.displayName,
         messages: thread.messages.map((message) => ({
           id: message.id,
+          providerEventId: message.providerEventId || null,
           text: message.text,
           at: message.at,
           type: message.type,
           unread: isMessageUnread(message),
+          acknowledgedAt: message.acknowledgedAt || 0,
           coins: Number(message.coins) || 0,
         })),
         lastAt: thread.lastAt,
@@ -1382,6 +1578,7 @@
         unread: getThreadUnreadCount(thread),
         firstUnreadAt: getThreadFirstUnreadAt(thread),
         shelvedAt: thread.shelvedAt,
+        archivedAt: thread.shelvedAt,
       })),
       order: state.order,
       openUser: state.openUser,
@@ -1415,6 +1612,113 @@
         return false;
       }
     };
+    const durableEventFromMessage = (thread, message) => ({
+      id: message.id,
+      providerEventId: message.providerEventId || null,
+      participantId: thread.userKey,
+      sessionId: state.contributionState?.activeSession?.id || null,
+      type: message.type || "comment",
+      timestamp: message.at,
+      text: message.text,
+      unread: isMessageUnread(message),
+      acknowledgedAt: message.acknowledgedAt || null,
+      payload: { coins: Number(message.coins) || 0 },
+    });
+    async function persistParticipantDurably(userKey) {
+      const store = state.dashboardStore;
+      const thread = state.threads.get(userKey);
+      if (!store || !thread) return;
+      const profile = state.userProfiles.get(userKey) || null;
+      const contribution = state.contributionState?.participants?.[userKey] || {};
+      try {
+        await store.putParticipant({
+          id: userKey,
+          userId: thread.userId || "",
+          username: thread.username || userKey,
+          displayName: thread.displayName || thread.username || userKey,
+          avatarUrl: thread.avatarUrl || "",
+          aliases: [userKey, thread.username].filter(Boolean),
+          customName: profile?.customName || "",
+          generalNotes: profile?.generalNotes || "",
+          experienceNotes: profile?.experienceNotes || "",
+          archivedAt: thread.shelvedAt || null,
+          firstSeenAt: thread.messages[0]?.at || thread.lastAt || Date.now(),
+          lastSeenAt: thread.lastAt || Date.now(),
+          lifetimeLikes: Number(contribution.lifetimeLikes ?? thread.likeCount) || 0,
+          lifetimeCoins: Number(contribution.lifetimeCoins ?? thread.coinCount) || 0,
+          updatedAt: Date.now(),
+        });
+      } catch (error) { showStorageStatus({ mode: "memory", saved: false, message: `Local save failed: ${error.message}` }); }
+    }
+    async function persistMessageDurably(thread, message) {
+      if (!state.dashboardStore) return;
+      try {
+        await state.dashboardStore.putEvents([durableEventFromMessage(thread, message)]);
+        await persistParticipantDurably(thread.userKey);
+      } catch (error) { showStorageStatus({ mode: "memory", saved: false, message: `Local save failed: ${error.message}` }); }
+    }
+    function showStorageStatus(status) {
+      state.storageStatus = status;
+      const banner = document.getElementById("storageBanner");
+      if (!banner) return;
+      banner.textContent = status?.message || "";
+      banner.classList.toggle("show", status?.mode === "memory" || status?.saved === false);
+    }
+    async function hydrateDurableStore() {
+      const store = state.dashboardStore;
+      if (!store) return;
+      const [participants, events] = await Promise.all([store.listParticipants(), store.listEvents()]);
+      participants.forEach((participant) => {
+        const existing = state.threads.get(participant.id) || normalizeStoredThread({
+          userKey: participant.id, username: participant.username, displayName: participant.displayName,
+          avatarUrl: participant.avatarUrl, lastAt: participant.lastSeenAt, shelvedAt: participant.archivedAt, messages: [],
+        });
+        const hydrated = TTDash.mergePersistedParticipant(existing, participant);
+        state.threads.set(hydrated.userKey, hydrated);
+        if (participant.customName || participant.generalNotes || participant.experienceNotes) {
+          state.userProfiles.set(participant.id, {
+            userKey: participant.id,
+            customName: participant.customName || "",
+            generalNotes: participant.generalNotes || "",
+            experienceNotes: participant.experienceNotes || "",
+            updatedAt: participant.updatedAt || 0,
+          });
+        }
+        state.contributionState.participants[participant.id] = {
+          participantId: participant.id,
+          username: participant.username || "",
+          displayName: participant.displayName || participant.username || participant.id,
+          avatarUrl: participant.avatarUrl || "",
+          sessionLikes: 0,
+          sessionCoins: 0,
+          lifetimeLikes: Number(participant.lifetimeLikes) || 0,
+          lifetimeCoins: Number(participant.lifetimeCoins) || 0,
+          lastContributionAt: participant.lastSeenAt || 0,
+        };
+      });
+      events.forEach((event) => {
+        if (event.type === "join") return;
+        const thread = state.threads.get(event.participantId);
+        if (!thread || thread.messages.some((message) => message.id === event.id)) return;
+        thread.messages.push(normalizeStoredMessage({
+          id: event.id, text: event.text, at: event.timestamp, type: event.type,
+          unread: event.unread, acknowledgedAt: event.acknowledgedAt, coins: event.payload?.coins,
+        }));
+      });
+      state.threads.forEach((thread) => {
+        thread.messages.sort((a, b) => a.at - b.at);
+        recomputeThreadTotals(thread);
+      });
+    }
+    async function initializeDurableStore() {
+      state.dashboardStore = await TTDash.openDashboardStore({
+        indexedDB: window.indexedDB,
+        localStorage: window.localStorage,
+        onStatus: showStorageStatus,
+      });
+      await hydrateDurableStore();
+      await state.dashboardStore.pruneEvents({ maxMessages: config.historyMaxMessages, retentionDays: config.historyRetentionDays });
+    }
     let historyDataUrl = null;
     let profileDataUrl = null;
     const parseStoredJson = (raw) => {
@@ -1424,6 +1728,11 @@
       } catch {
         return null;
       }
+    };
+    const historyWithoutJoins = (raw) => {
+      const parsed = parseStoredJson(raw);
+      if (!Array.isArray(parsed?.threads)) return raw;
+      return JSON.stringify(TTDash.sanitizeDashboardSnapshot(parsed));
     };
     const buildStorageBlobUrl = (raw, currentUrl, linkEl) => {
       if (currentUrl) URL.revokeObjectURL(currentUrl);
@@ -1442,18 +1751,19 @@
     };
     const updateStorageLinks = () => {
       const historyRaw = localStorage.getItem(HISTORY_STORAGE_KEY);
+      const visibleHistoryRaw = historyWithoutJoins(historyRaw);
       const profileRaw = localStorage.getItem(PROFILE_STORAGE_KEY);
-      historyDataUrl = buildStorageBlobUrl(historyRaw, historyDataUrl, viewHistoryLink);
+      historyDataUrl = buildStorageBlobUrl(visibleHistoryRaw, historyDataUrl, viewHistoryLink);
       profileDataUrl = buildStorageBlobUrl(profileRaw, profileDataUrl, viewUserDataLink);
       if (!storageStatus) return;
-      const historyParsed = parseStoredJson(historyRaw);
+      const historyParsed = parseStoredJson(visibleHistoryRaw);
       const profileParsed = parseStoredJson(profileRaw);
       const historyCount = Array.isArray(historyParsed?.threads) ? historyParsed.threads.length : 0;
       const profileEntries = Array.isArray(profileParsed) ? profileParsed : profileParsed?.profiles;
       const profileCount = Array.isArray(profileEntries) ? profileEntries.length : 0;
       const historySavedAt = historyParsed?.savedAt ? new Date(historyParsed.savedAt).toLocaleString() : "n/a";
       const profileSavedAt = profileParsed?.savedAt ? new Date(profileParsed.savedAt).toLocaleString() : "n/a";
-      const historyText = historyRaw
+      const historyText = visibleHistoryRaw
         ? `${historyCount} conversations saved (last ${historySavedAt})`
         : "No conversation history saved";
       const profileText = profileRaw
@@ -1531,9 +1841,16 @@
         gifts: giftsEnabled,
         shares: sharesEnabled,
         follows: config.rawFeedIncludeFollows ?? true,
-        joins: config.rawFeedIncludeJoins ?? true,
         subs: config.rawFeedIncludeSubs ?? true,
       };
+      state.conversationEventFilters = {
+        comment: config.eventFilterComments !== false,
+        gift: config.eventFilterGifts !== false,
+        share: config.eventFilterShares !== false,
+        follow: config.eventFilterFollows !== false,
+        subscription: config.eventFilterSubscriptions !== false,
+      };
+      document.body.dataset.displayMode = config.displayMode || "standard";
       updateTrollModeIndicator();
     }
 
@@ -1541,6 +1858,7 @@
       const params = new URLSearchParams();
       const entries = {
         wsUrl: config.wsUrl,
+        connectionPreset: config.connectionPreset,
         theme: config.theme,
         autoConnect: config.autoConnect,
         seedDemo: config.seedDemo,
@@ -1551,7 +1869,6 @@
         rawFeedIncludeGifts: config.rawFeedIncludeGifts,
         rawFeedIncludeShares: config.rawFeedIncludeShares,
         rawFeedIncludeFollows: config.rawFeedIncludeFollows,
-        rawFeedIncludeJoins: config.rawFeedIncludeJoins,
         rawFeedIncludeSubs: config.rawFeedIncludeSubs,
         nameFormat: config.nameFormat,
         thankYouReminderSeconds: config.thankYouReminderSeconds,
@@ -1600,7 +1917,27 @@
         hideShares: config.hideShares,
         historyMaxMessages: config.historyMaxMessages,
         historyRetentionDays: config.historyRetentionDays,
+        displayMode: config.displayMode,
+        conversationSort: config.conversationSort,
+        conversationSortDirection: config.conversationSortDirection,
+        priorityFirst: config.priorityFirst,
+        staleMinutes: config.staleMinutes,
+        longWaitMinutes: config.longWaitMinutes,
+        bigGiftThreshold: config.bigGiftThreshold,
+        leaderboardMetric: config.leaderboardMetric,
+        leaderboardScope: config.leaderboardScope,
+        overlayPreset: config.overlayPreset,
+        eventFilterComments: config.eventFilterComments,
+        eventFilterGifts: config.eventFilterGifts,
+        eventFilterShares: config.eventFilterShares,
+        eventFilterFollows: config.eventFilterFollows,
+        eventFilterSubscriptions: config.eventFilterSubscriptions,
       };
+      Object.assign(entries, TTDash.persistentSettingEntries(
+        config,
+        DEFAULT_CONFIG,
+        ["qaImages", "tikfinityScreens", "resetSettings"],
+      ));
       Object.entries(entries).forEach(([key, value]) => {
         if (value === undefined || value === null) return;
         params.set(key, typeof value === "boolean" ? String(value) : value);
@@ -1624,8 +1961,10 @@
 
     function buildSavedSettingsUrl() {
       const url = new URL(location.href);
-      url.search = "";
-      url.search = buildSettingsParams().toString();
+      const merged = new URLSearchParams(location.search);
+      ["rawFeedIncludeJoins", "eventFilterJoins", "crowdIncludeJoins", "qaImages", "tikfinityScreens", "resetSettings"].forEach((key) => merged.delete(key));
+      buildSettingsParams().forEach((value, key) => merged.set(key, value));
+      url.search = merged.toString();
       return url.toString();
     }
 
@@ -1657,6 +1996,8 @@
         qaOverlayUrlInput.value = qaOverlayUrl;
         qaOverlayUrlAnchor.href = qaOverlayUrl;
       }
+      const currentUrl = new URL(buildSavedSettingsUrl());
+      history.replaceState(history.state || null, "", `${currentUrl.pathname}${currentUrl.search}${currentUrl.hash}`);
     }
 
     let config = loadConfig();
@@ -1672,6 +2013,7 @@
       config = { ...DEFAULT_CONFIG, resetSettings: false };
     }
     applyConfigToState();
+    state.contributionState = TTDash.emptyContributionState(null);
     state.userProfiles = loadProfiles();
     const historyLoaded = loadHistory();
     if (historyLoaded) recomputeOrder();
@@ -1681,6 +2023,7 @@
     const searchInput = document.getElementById("search");
     const jumpNewest = document.getElementById("jumpNewest");
     const wsUrlInput = document.getElementById("wsUrl");
+    const connectionPresetSelect = document.getElementById("connectionPreset");
     const connectBtn = document.getElementById("connectBtn");
     const disconnectBtn = document.getElementById("disconnectBtn");
     const themeSelect = document.getElementById("themeSelect");
@@ -1749,7 +2092,6 @@
     const rawFeedIncludeGiftsToggle = document.getElementById("rawFeedIncludeGifts");
     const rawFeedIncludeSharesToggle = document.getElementById("rawFeedIncludeShares");
     const rawFeedIncludeFollowsToggle = document.getElementById("rawFeedIncludeFollows");
-    const rawFeedIncludeJoinsToggle = document.getElementById("rawFeedIncludeJoins");
     const rawFeedIncludeSubsToggle = document.getElementById("rawFeedIncludeSubs");
     const thankYouReminderSecondsInput = document.getElementById("thankYouReminderSeconds");
     const openSettingsBtn = document.getElementById("openSettings");
@@ -1769,7 +2111,11 @@
     const detailMeta = document.getElementById("detailMeta");
     const detailCustomNameInput = document.getElementById("detailCustomName");
     const detailNotesInput = document.getElementById("detailNotes");
+    const detailExperienceNotesInput = document.getElementById("detailExperienceNotes");
     const priorityToggle = document.getElementById("priorityToggle");
+    const acknowledgeConversationBtn = document.getElementById("acknowledgeConversation");
+    const archiveConversationBtn = document.getElementById("archiveConversation");
+    const archiveAllConversationsBtn = document.getElementById("archiveAllConversations");
     const detailAlias = document.getElementById("detailAlias");
     const detailTags = document.getElementById("detailTags");
     const messagePane = document.getElementById("messagePane");
@@ -1792,6 +2138,24 @@
     const markFollowersRead = document.getElementById("markFollowersRead");
     const likesListEl = document.getElementById("likesList");
     const resetLikesBtn = document.getElementById("resetLikes");
+    const leaderboardMetricToggle = document.getElementById("leaderboardMetric");
+    const leaderboardScopeToggle = document.getElementById("leaderboardScope");
+    const conversationSortToggle = document.getElementById("conversationSort");
+    const conversationSortDirectionToggle = document.getElementById("conversationSortDirection");
+    const displayModeSelect = document.getElementById("displayMode");
+    const bigGiftThresholdInput = document.getElementById("bigGiftThreshold");
+    const staleMinutesInput = document.getElementById("staleMinutes");
+    const longWaitMinutesInput = document.getElementById("longWaitMinutes");
+    const clearOverlayBtn = document.getElementById("clearOverlay");
+    const conversationEventFilterBtns = [...document.querySelectorAll("[data-event-filter]")];
+    const conversationEventFilterSettings = [...document.querySelectorAll("[data-event-filter-setting]")];
+    const CONVERSATION_EVENT_CONFIG_KEYS = {
+      comment: "eventFilterComments",
+      gift: "eventFilterGifts",
+      share: "eventFilterShares",
+      follow: "eventFilterFollows",
+      subscription: "eventFilterSubscriptions",
+    };
     const overlayUrlInput = document.getElementById("overlayUrl");
     const overlayUrlAnchor = document.getElementById("overlayUrlAnchor");
     const copyOverlayUrlBtn = document.getElementById("copyOverlayUrl");
@@ -1817,6 +2181,7 @@
     const storageStatus = document.getElementById("storageStatus");
     if (detailCustomNameInput) detailCustomNameInput.disabled = true;
     if (detailNotesInput) detailNotesInput.disabled = true;
+    if (detailExperienceNotesInput) detailExperienceNotesInput.disabled = true;
     const buildBadge = document.getElementById("buildBadge");
     const tikfinityOverlays = document.getElementById("tikfinityOverlays");
     const settingsBuildInfo = document.getElementById("settingsBuildInfo");
@@ -2097,7 +2462,7 @@
       if (!state.threads.has(userKey)) {
         const baseName = identity?.username || identity?.displayName || "Guest";
         const baselineLikes = state.likeBoard.byUser.get(userKey)?.totalLikes || 0;
-        state.threads.set(userKey, { userKey, username: baseName, displayName: identity?.displayName || baseName, messages: [], lastAt: 0, lastReadAt: 0, priority: false, avatarUrl: null, giftCount: 0, coinCount: 0, likeCount: baselineLikes, shareCount: 0, commentCount: 0, unread: 0, firstUnreadAt: null });
+        state.threads.set(userKey, { userKey, username: baseName, displayName: identity?.displayName || baseName, messages: [], lastAt: 0, lastReadAt: 0, priority: false, avatarUrl: null, giftCount: 0, coinCount: 0, likeCount: baselineLikes, shareCount: 0, commentCount: 0, unread: 0, firstUnreadAt: null, shelvedAt: null });
       }
       const existing = state.threads.get(userKey);
       if (identity?.username && identity.username !== existing.username) existing.username = identity.username;
@@ -2122,18 +2487,18 @@
       state.likeBoard.byUser.set(userKey, entry);
     };
     const RAW_FEED_LIMIT = 800;
-    const RAW_FEED_TYPE_KEYS = { gift: "gifts", share: "shares", comment: "comments", follow: "follows", join: "joins", subscription: "subs" };
+    const RAW_FEED_TYPE_KEYS = { gift: "gifts", share: "shares", comment: "comments", follow: "follows", subscription: "subs" };
     const rawFeedTypeLabel = (type) => {
       switch (type) {
         case "gift": return "Gift";
         case "share": return "Share";
         case "follow": return "Follow";
-        case "join": return "Join";
         case "subscription": return "Subscription";
         default: return "Comment";
       }
     };
     const rawFeedTypeEnabled = (type) => {
+      if (type === "join") return false;
       const key = RAW_FEED_TYPE_KEYS[type] || "comments";
       return state.rawFeedFilters[key] ?? true;
     };
@@ -2202,22 +2567,42 @@
     }
 
     function ingestJoin(data) {
-      const { username, userKey, avatarUrl, displayName } = getUserIdentity(data);
-      mergeLikerIdentity({ userKey, username, displayName, avatarUrl });
-      applyComment({ userKey, username, displayName, text: "joined the live", at: Date.now(), avatarUrl, type: "join" });
+      return;
+    }
+
+    function recordContribution({ type, userKey, username, displayName, avatarUrl, at, providerEventId, payload }) {
+      state.contributionState = TTDash.applyContribution(state.contributionState, {
+        type, participantId: userKey, timestamp: at, providerEventId,
+        payload: { username, displayName, avatarUrl, ...payload },
+      });
+      persistParticipantDurably(userKey);
+    }
+
+    function showBigGiftAlert({ displayName, username, giftName, totalCoins }) {
+      if (Number(totalCoins) < Number(config.bigGiftThreshold || 0)) return;
+      const banner = document.getElementById("bigGiftAlert");
+      const text = document.getElementById("bigGiftAlertText");
+      if (!banner || !text) return;
+      text.textContent = `${displayName || username || "A viewer"} sent ${giftName} — ${fmtCount(totalCoins)} coins`;
+      banner.classList.add("show");
+      clearTimeout(showBigGiftAlert.timeout);
+      showBigGiftAlert.timeout = setTimeout(() => banner.classList.remove("show"), 12000);
     }
 
     function ingestGift(data) {
+      if (data?._providerEventId && state.contributionState.seenProviderEventIds.includes(String(data._providerEventId))) return;
       const { username, userKey, avatarUrl, displayName } = getUserIdentity(data);
       mergeLikerIdentity({ userKey, username, displayName, avatarUrl });
       const giftName = data?.giftName || data?.gift || "Gift";
-      const count = data?.repeatCount || data?.count || 1;
-      const baseCoins = data?.diamondCount || data?.coinCount || 0;
-      const coins = DEMO ? Math.max(5000, baseCoins) : baseCoins;
-      const at = Date.now();
-      const entry = { id: uuid(), userKey, user: username, displayName, gift: giftName, count, coins, highlighted: true, at };
-      state.live.gifts += count; state.live.coins += coins * count; state.live.giftStream = [entry, ...state.live.giftStream].slice(0, 50);
-      applyComment({ userKey, username, displayName, text: `sent ${giftName}${count > 1 ? ` ×${count}` : ""}${coins ? ` (${coins} coins)` : ""}`, at, avatarUrl, type: "gift", coins });
+      const count = Number(data?.repeatCount || data?.count || 1);
+      const unitCoins = Number(data?.unitCoins ?? data?.diamondCount ?? data?.coinCount ?? 0);
+      const totalCoins = Number(data?.totalCoins) || unitCoins * Math.max(1, count);
+      const at = normalizeTime(data?.timestamp ?? Date.now());
+      const entry = { id: uuid(), userKey, user: username, displayName, gift: giftName, count, coins: totalCoins, highlighted: true, at };
+      state.live.gifts += count; state.live.coins += totalCoins; state.live.giftStream = [entry, ...state.live.giftStream].slice(0, 50);
+      recordContribution({ type: "gift", userKey, username, displayName, avatarUrl, at, providerEventId: data?._providerEventId, payload: { unitCoins, repeatCount: count, totalCoins } });
+      applyComment({ userKey, username, displayName, text: `sent ${giftName}${count > 1 ? ` ×${count}` : ""}${totalCoins ? ` (${totalCoins} coins)` : ""}`, at, avatarUrl, type: "gift", coins: totalCoins, providerEventId: data?._providerEventId });
+      showBigGiftAlert({ displayName, username, giftName, totalCoins });
       renderLivePanel();
     }
 
@@ -2231,8 +2616,9 @@
     }
 
     function ingestLike(data) {
+      if (data?._providerEventId && state.contributionState.seenProviderEventIds.includes(String(data._providerEventId))) return;
       const { userKey, username, displayName, avatarUrl } = getUserIdentity(data);
-      const rawDelta = data?.likeCount ?? data?.count ?? data?.likes ?? 1;
+      const rawDelta = data?.delta ?? data?.likeCount ?? data?.count ?? data?.likes ?? 1;
       const delta = Number(rawDelta);
       const increment = Number.isFinite(delta) && delta > 0 ? delta : 1;
       const existing = state.likeBoard.byUser.get(userKey) || { userKey, username, displayName, avatarUrl: avatarUrl || null, totalLikes: 0, lastLikeAt: 0 };
@@ -2242,13 +2628,13 @@
       existing.totalLikes += increment;
       existing.lastLikeAt = Date.now();
       state.likeBoard.byUser.set(userKey, existing);
+      const at = normalizeTime(data?.timestamp ?? Date.now());
+      recordContribution({ type: "like", userKey, username, displayName, avatarUrl, at, providerEventId: data?._providerEventId, payload: { delta: increment } });
       const t = state.threads.get(userKey);
       if (t) {
         t.likeCount += increment;
-        if (avatarUrl && !t.avatarUrl) t.avatarUrl = avatarUrl;
-        if (displayName && t.displayName === t.username && displayName !== t.displayName) t.displayName = displayName;
-        if (state.openUser === userKey) renderDetail(userKey, { keepScroll: true });
         scheduleHistorySave();
+        persistParticipantDurably(userKey);
       }
       renderLivePanel();
     }
@@ -2286,14 +2672,15 @@
       const payload = eventObject.payload || {};
       const actor = payload.actor || {};
       const safeDisplayName = actor.display_name || actor.unique_id;
+      const actorAvatar = actor.avatar_url || actor.avatar_thumb || actor.avatarUrl || actor.avatarThumb || actor.profile_picture_url || actor.profilePictureUrl || actor.avatar;
       const map = {
-        "event.chat.message": { event: "chat", data: { comment: payload.message, userId: actor.user_id, uniqueId: actor.unique_id, nickname: safeDisplayName, raw: payload } },
-        "event.gift.received": { event: "gift", data: { giftName: payload.gift?.name, repeatCount: payload.gift?.per_tap_count, repeatEnd: payload.gift?.is_streak_complete, diamondCount: payload.gift?.diamonds_per_gift, giftId: payload.gift?.gift_id, userId: actor.user_id, uniqueId: actor.unique_id, nickname: safeDisplayName, raw: payload } },
-        "event.like.updated": { event: "like", data: { likeCount: payload.like?.delta, totalLikeCount: payload.like?.total, userId: actor.user_id, uniqueId: actor.unique_id, nickname: safeDisplayName, raw: payload } },
+        "event.chat.message": { event: "chat", data: { comment: payload.message, userId: actor.user_id, uniqueId: actor.unique_id, nickname: safeDisplayName, avatarUrl: actorAvatar, raw: payload } },
+        "event.gift.received": { event: "gift", data: { giftName: payload.gift?.name, repeatCount: payload.gift?.per_tap_count, repeatEnd: payload.gift?.is_streak_complete, diamondCount: payload.gift?.diamonds_per_gift, giftId: payload.gift?.gift_id, userId: actor.user_id, uniqueId: actor.unique_id, nickname: safeDisplayName, avatarUrl: actorAvatar, raw: payload } },
+        "event.like.updated": { event: "like", data: { likeCount: payload.like?.delta, totalLikeCount: payload.like?.total, userId: actor.user_id, uniqueId: actor.unique_id, nickname: safeDisplayName, avatarUrl: actorAvatar, raw: payload } },
         "event.viewer.count.updated": { event: "roomUser", data: { viewerCount: payload.room?.viewer_count, raw: payload } },
-        "event.follow.created": { event: "follow", data: { userId: actor.user_id, uniqueId: actor.unique_id, nickname: safeDisplayName, raw: payload } },
-        "event.member.joined": { event: "member", data: { userId: actor.user_id, uniqueId: actor.unique_id, nickname: safeDisplayName, raw: payload } },
-        "event.share.created": { event: "share", data: { userId: actor.user_id, uniqueId: actor.unique_id, nickname: safeDisplayName, raw: payload } },
+        "event.follow.created": { event: "follow", data: { userId: actor.user_id, uniqueId: actor.unique_id, nickname: safeDisplayName, avatarUrl: actorAvatar, raw: payload } },
+        "event.member.joined": { event: "member", data: { userId: actor.user_id, uniqueId: actor.unique_id, nickname: safeDisplayName, avatarUrl: actorAvatar, raw: payload } },
+        "event.share.created": { event: "share", data: { userId: actor.user_id, uniqueId: actor.unique_id, nickname: safeDisplayName, avatarUrl: actorAvatar, raw: payload } },
         "event.stream.status": { event: "stream", data: { ...(payload || {}), raw: payload } }
       };
       const adapted = map[eventObject.type] || eventObject;
@@ -2302,6 +2689,24 @@
     }
 
     function routeEvent(raw) {
+      const normalized = window.TTDash?.adaptConnectorEvent?.(raw);
+      if (normalized) {
+        const data = { ...normalized.payload, _providerEventId: normalized.providerEventId };
+        if (normalized.kind === "join") { ingestJoin(data); return; }
+        seenEvents.set(normalized.kind, (seenEvents.get(normalized.kind) || 0) + 1);
+        switch (normalized.kind) {
+          case "comment": ingestChat(data); break;
+          case "join": ingestJoin(data); break;
+          case "gift": ingestGift(data); break;
+          case "follow": ingestFollow(data); break;
+          case "subscription": ingestSubscription(data); break;
+          case "like": ingestLike(data); break;
+          case "share": ingestShare(data); break;
+          case "viewer": updateViewers(data); break;
+          case "stream": handleStreamStatus(data); break;
+        }
+        return;
+      }
       const unwrapped = unwrapEvent(raw); if (!unwrapped) return;
       let { inner } = unwrapped;
       inner = adaptCanonicalEvent(inner);
@@ -2310,6 +2715,7 @@
       const nested = Array.isArray(data?.events) ? data.events : null;
       if (nested?.length) nested.forEach((ev) => routeEvent(ev));
       const key = (eventName || "(unknown)").toLowerCase();
+      if (["member", "join", "user_join"].includes(key)) { ingestJoin(data); return; }
       seenEvents.set(key, (seenEvents.get(key) || 0) + 1);
       const payloadLooksChatty = !!(data && (data.comment || data.text || data.message || data.msg || data.content || typeof data === "string"));
       switch (key) {
@@ -2321,7 +2727,21 @@
         case "like": case "likes": case "digg": ingestLike(data); break;
         case "share": case "social": ingestShare(data); break;
         case "roomuser": case "viewers": case "onlineuser": updateViewers(data); break;
+        case "stream": handleStreamStatus(data); break;
         default: if (payloadLooksChatty) ingestChat(data); break;
+      }
+    }
+
+    function handleStreamStatus(data) {
+      const at = normalizeTime(data?.timestamp ?? Date.now());
+      const transition = TTDash.transitionStreamSession(state.contributionState?.activeSession, data, at);
+      if (transition.started) {
+        state.contributionState = TTDash.resetSessionContributions(state.contributionState, transition.session);
+        if (transition.session) state.dashboardStore?.putSession(transition.session);
+        renderLivePanel();
+      } else {
+        state.contributionState = { ...state.contributionState, activeSession: transition.session };
+        if (transition.session) state.dashboardStore?.putSession(transition.session);
       }
     }
 
@@ -2341,26 +2761,35 @@
 
     function disconnectLive() { if (state.socket) { state.socket.close(); state.socket = null; } setConnectionStatus("Disconnected", "var(--muted)"); }
 
-    function orderingTimestamp(thread) {
-      return thread.lastAt || Number.POSITIVE_INFINITY;
-    }
-
     function recomputeOrder() {
-      const sorted = [...state.threads.values()].sort((a, b) => {
-        const aShelved = !!a.shelvedAt;
-        const bShelved = !!b.shelvedAt;
-        if (aShelved !== bShelved) return aShelved ? 1 : -1;
-        if (a.priority !== b.priority) return a.priority ? -1 : 1;
-        return orderingTimestamp(a) - orderingTimestamp(b);
-      });
-      state.order = sorted.map((th) => th.userKey);
+      const rows = [...state.threads.values()].map((thread) => ({
+        participantId: thread.userKey,
+        priority: thread.priority,
+        waitAt: TTDash.oldestUnacknowledgedAt(thread.messages.map((message) => ({
+          type: message.type, timestamp: message.at, acknowledgedAt: message.acknowledgedAt || null,
+        })), state.conversationEventFilters),
+        latestAt: thread.lastAt || 0,
+      }));
+      state.order = TTDash.sortConversations(rows, {
+        basis: config.conversationSort,
+        direction: config.conversationSortDirection,
+        priorityFirst: config.priorityFirst,
+      }).map((row) => row.participantId);
     }
 
     function shelveConversation(userKey) {
       const thread = state.threads.get(userKey);
       if (!thread) return;
       thread.shelvedAt = Date.now();
+      thread.messages.forEach((message) => {
+        message.unread = false;
+        message.acknowledgedAt ||= thread.shelvedAt;
+      });
+      computeUnreadState(thread);
       recomputeOrder();
+      scheduleHistorySave();
+      persistParticipantDurably(userKey);
+      state.dashboardStore?.putEvents(thread.messages.map((message) => durableEventFromMessage(thread, message)));
     }
 
     function unshelveConversation(userKey) {
@@ -2370,10 +2799,26 @@
       recomputeOrder();
     }
 
-    function applyComment({ userKey, username, displayName, text, at, avatarUrl, type = "comment", coins = 0 }) {
+    function acknowledgeConversation(userKey) {
+      const thread = state.threads.get(userKey);
+      if (!thread) return;
+      const at = Date.now();
+      thread.messages.forEach((message) => {
+        if (state.conversationEventFilters[message.type] === false) return;
+        message.unread = false;
+        message.acknowledgedAt ||= at;
+      });
+      computeUnreadState(thread);
+      recomputeOrder();
+      scheduleHistorySave();
+      state.dashboardStore?.putEvents(thread.messages.map((message) => durableEventFromMessage(thread, message)));
+    }
+
+    function applyComment({ userKey, username, displayName, text, at, avatarUrl, type = "comment", coins = 0, providerEventId = null }) {
+      if (!TTDash.eventStartsConversation(type)) return null;
       const t = ensureThread(userKey, { username, displayName });
       const isOpen = state.openUser === userKey;
-      const message = { id: uuid(), text, at, type, coins, unread: !isOpen };
+      const message = { id: uuid(), providerEventId, text, at, type, coins, unread: !isOpen, acknowledgedAt: null };
       recordRawFeedEntry({ userKey, username, displayName, text, at, type, avatarUrl, messageId: message.id, unread: isMessageUnread(message) });
       t.messages.push(message);
       t.lastAt = at;
@@ -2384,12 +2829,14 @@
       if (type === "like") t.likeCount += 1;
       if (type === "share") t.shareCount += 1;
       computeUnreadState(t);
-      t.shelvedAt = null;
+      if (state.conversationEventFilters[type] !== false) t.shelvedAt = null;
       recomputeOrder();
       renderList();
       if (state.openUser === userKey) renderDetail(userKey, { keepScroll: true });
       updateMeta();
       scheduleHistorySave();
+      persistMessageDurably(t, message);
+      return t;
     }
 
     function seedStatic() {
@@ -2411,6 +2858,25 @@
         const identity = ensureDemoIdentity(userKey);
         applyComment({ userKey, username: identity.username, displayName: identity.displayName, text, at });
       });
+      if (DEBUG || config.seedDemo) seed3BetaScenarios(now);
+    }
+
+    function seed3BetaScenarios(now = Date.now()) {
+      handleStreamStatus({ status: "ended", streamId: "debug-prior", timestamp: now - 1000 });
+      handleStreamStatus({ status: "live", streamId: "debug-current", timestamp: now });
+      const busy = { userId: "debug-busy", uniqueId: "busy_viewer", nickname: "Busy Viewer" };
+      ingestChat({ ...busy, text: "My oldest unanswered question should control my wait time.", timestamp: now - 22 * 60000 });
+      ingestChat({ ...busy, text: "Adding context without losing my place.", timestamp: now - 9 * 60000 });
+      ingestChat({ ...busy, text: "One more detail for the host.", timestamp: now - 2 * 60000 });
+      routeEvent({ id: "debug-like", event: "like", data: { userId: "debug-events", uniqueId: "event_tester", nickname: "Event Tester", likeCount: 37 } });
+      routeEvent({ id: "debug-gift-small", event: "gift", data: { userId: "debug-events", uniqueId: "event_tester", nickname: "Event Tester", giftName: "Rose", diamondCount: 1, repeatCount: 2 } });
+      routeEvent({ id: "debug-gift-big", event: "gift", data: { userId: "debug-gifter", uniqueId: "big_gifter", nickname: "Big Gifter", giftName: "Galaxy", diamondCount: Math.max(1000, Number(config.bigGiftThreshold) || 1000), repeatCount: 1 } });
+      routeEvent({ id: "debug-share", event: "share", data: { userId: "debug-events", uniqueId: "event_tester", nickname: "Event Tester" } });
+      routeEvent({ id: "debug-follow", event: "follow", data: { userId: "debug-events", uniqueId: "event_tester", nickname: "Event Tester" } });
+      routeEvent({ id: "debug-sub", event: "subscription", data: { userId: "debug-events", uniqueId: "event_tester", nickname: "Event Tester", level: "1" } });
+      applyComment({ userKey: "debug-returning", username: "returning_viewer", displayName: "Returning Viewer", text: "Archive me, then bring me back.", at: now - 60000 });
+      shelveConversation("debug-returning");
+      applyComment({ userKey: "debug-returning", username: "returning_viewer", displayName: "Returning Viewer", text: "A new qualifying comment returned me automatically.", at: now });
     }
 
     let debugStreamInterval = null;
@@ -2488,8 +2954,7 @@
       const message = thread?.messages.find((m) => m.id === entry.messageId);
       return message ? isMessageUnread(message) : Boolean(entry.unread);
     };
-    const filters = { all: () => true, unread: (t) => getThreadUnreadCount(t) > 0, priority: (t) => t.priority, nonpriority: (t) => !t.priority, recent: (t) => Date.now() - t.lastAt < 5 * 60 * 1000 };
-    const filterLabels = { all: "All", unread: "Unread", priority: "Priority", nonpriority: "Hide priority", recent: "Last 5 min" };
+    const filterLabels = { all: "All", unread: "Unread", priority: "Priority", nonpriority: "Hide priority", recent: "Last 5 min", archived: "Archived" };
     function rawFeedEntryMatchesSearch(entry, search) {
       if (!search) return true;
       const text = (entry.text || "").toLowerCase();
@@ -2507,7 +2972,8 @@
         case "priority": return thread?.priority;
         case "nonpriority": return thread ? !thread.priority : true;
         case "recent": return Date.now() - entry.at < 5 * 60 * 1000;
-        default: return true;
+        case "archived": return Boolean(thread?.shelvedAt);
+        default: return !thread?.shelvedAt;
       }
     }
     function rawFeedEntriesForDisplay() {
@@ -2519,8 +2985,19 @@
         .sort((a, b) => a.at - b.at);
     }
 
+    function visibleConversationRows() {
+      return TTDash.selectVisibleConversations(
+        state.order.map((key) => state.threads.get(key)).filter(Boolean),
+        {
+          queueFilter: state.filter,
+          search: state.search,
+          eventFilters: state.conversationEventFilters,
+          profiles: state.userProfiles,
+        },
+      );
+    }
+
     function renderList() {
-      const search = state.search.toLowerCase();
       if (state.settings.rawFeed) {
         const eligibleCount = state.rawFeed.filter((entry) => rawFeedTypeEnabled(entry.type)).length;
         const rawEntries = rawFeedEntriesForDisplay();
@@ -2535,20 +3012,7 @@
         renderActive();
         return;
       }
-      const filtered = state.order
-        .map((key) => state.threads.get(key))
-        .filter((t) => filters[state.filter]?.(t) ?? true)
-        .map((t) => ({ thread: t, visibleMessages: t.messages.filter((m) => messagePassesFilter(m)) }))
-        .filter(({ visibleMessages }) => visibleMessages.length > 0)
-        .filter(({ thread, visibleMessages }) => {
-          if (!search) return true;
-          const profile = state.userProfiles.get(thread.userKey);
-          return (thread.username && thread.username.toLowerCase().includes(search))
-            || (thread.displayName && thread.displayName.toLowerCase().includes(search))
-            || (profile?.customName && profile.customName.toLowerCase().includes(search))
-            || (profile?.notes && profile.notes.toLowerCase().includes(search))
-            || visibleMessages.some((m) => m.text.toLowerCase().includes(search));
-        })
+      const filtered = visibleConversationRows()
         .filter(({ thread }) => thread.userKey !== state.openUser);
       threadList.innerHTML = "";
       filtered.forEach(({ thread, visibleMessages }) => {
@@ -2557,7 +3021,8 @@
         threadList.appendChild(card);
       });
       if (!filtered.length) threadList.innerHTML = '<div class="empty">No conversations match this view.</div>';
-      listMeta.textContent = `${filtered.length} shown • ${state.threads.size} total conversations`;
+      const totalConversations = [...state.threads.values()].filter((thread) => thread.messages.length > 0).length;
+      listMeta.textContent = `${filtered.length} shown • ${totalConversations} total conversations`;
       renderActive();
     }
 
@@ -2589,14 +3054,18 @@
       const profileName = state.userProfiles.get(t.userKey)?.customName?.trim();
       const card = document.createElement("div");
       const highlightClass = t.pendingGift ? "giftPending" : t.pendingFollow ? "followPending" : "";
-      card.className = `card ${highlightClass} ${t.priority ? "priority" : ""}`;
+      const waitAt = TTDash.oldestUnacknowledgedAt(t.messages.map((message) => ({ type: message.type, timestamp: message.at, acknowledgedAt: message.acknowledgedAt || null })), state.conversationEventFilters);
+      const waitMinutes = waitAt ? Math.max(0, Math.floor((Date.now() - waitAt) / 60000)) : 0;
+      const waitClass = waitAt && waitMinutes >= config.longWaitMinutes ? "longWait" : waitAt && waitMinutes >= config.staleMinutes ? "stale" : "";
+      card.className = `card ${highlightClass} ${t.priority ? "priority" : ""} ${waitClass}`;
+      const waitLabel = waitAt ? `${waitMinutes}m waiting` : "caught up";
       if (state.settings.highVolume) {
-        card.innerHTML = `<div class="cardGrid" style="grid-template-columns:1fr auto;"><div><div class="name">${escapeHtml(primaryName)}</div><div class="preview">${escapeHtml(last?.text || "")}</div></div><div class="meta" style="flex-direction:column; gap:24px; align-items:flex-end;"><span class="pillDot"></span><span>${last ? fmtTime(last.at) : "–"}</span></div></div>`;
+        card.innerHTML = `<div class="cardGrid" style="grid-template-columns:1fr auto;"><div><div class="name">${escapeHtml(primaryName)}</div><div class="preview">${escapeHtml(last?.text || "")}</div></div><div class="meta" style="flex-direction:column; gap:8px; align-items:flex-end;"><span>${escapeHtml(waitLabel)}</span><span>${last ? fmtTime(last.at) : "–"}</span></div></div>`;
       } else {
         const avatarStyle = t.avatarUrl ? `background-image:url('${t.avatarUrl}')` : "";
         const avatarInitial = (profileName || t.displayName || t.username || "?")[0] || "?";
         const avatarText = t.avatarUrl ? "" : escapeHtml(avatarInitial);
-        card.innerHTML = `<div class="cardGrid"><div class="avatar" style="${avatarStyle}">${avatarText}</div><div><div class="name">${escapeHtml(primaryName)}</div><div class="preview">${escapeHtml(last?.text || "")}</div></div><div class="meta" style="flex-direction:column; gap:24px; align-items:flex-end;"><span class="pillDot"></span><span>${last ? fmtTime(last.at) : "–"}</span></div></div>`;
+        card.innerHTML = `<div class="cardGrid"><div class="avatar" style="${avatarStyle}">${avatarText}</div><div><div class="name">${escapeHtml(primaryName)}</div><div class="preview">${escapeHtml(last?.text || "")}</div></div><div class="meta" style="flex-direction:column; gap:8px; align-items:flex-end;"><span>${escapeHtml(waitLabel)}</span><span>${last ? fmtTime(last.at) : "–"}</span></div></div>`;
       }
       return card;
     }
@@ -2653,7 +3122,8 @@
     }
 
     function messagePassesFilter(message) {
-      return rawFeedTypeEnabled(message.type);
+      return TTDash.eventStartsConversation(message.type)
+        && state.conversationEventFilters[message.type] !== false;
     }
 
     function normalizeHexColor(value, fallback = "#00ff00") {
@@ -2818,8 +3288,12 @@
         detailCustomNameInput.disabled = false;
       }
       if (detailNotesInput) {
-        detailNotesInput.value = profile?.notes || "";
+        detailNotesInput.value = profile?.generalNotes || "";
         detailNotesInput.disabled = false;
+      }
+      if (detailExperienceNotesInput) {
+        detailExperienceNotesInput.value = profile?.experienceNotes || "";
+        detailExperienceNotesInput.disabled = false;
       }
       detailTags.innerHTML = "";
       if (t.priority) detailTags.innerHTML += '<span class="tag">Priority</span>';
@@ -2970,13 +3444,17 @@
       });
       giftStreamEl.style.maxHeight = "220px";
       followersListEl.style.maxHeight = "220px";
-      const likers = topLikers();
-      likesListEl.innerHTML = likers.length ? "" : '<div class="streamItem">No likes yet</div>';
-      likers.forEach((l, idx) => {
-        const primary = formatName(l.userKey, l.username, l.displayName, "Guest");
+      const contributors = TTDash.rankContributors(state.contributionState, {
+        metric: config.leaderboardMetric,
+        scope: config.leaderboardScope,
+        limit: 10,
+      });
+      likesListEl.innerHTML = contributors.length ? "" : `<div class="streamItem">No ${escapeHtml(config.leaderboardMetric)} yet</div>`;
+      contributors.forEach((l, idx) => {
+        const primary = formatName(l.participantId, l.username, l.displayName, "Guest");
         const el = document.createElement("div");
         el.className = "streamItem";
-        el.innerHTML = `<div style="display:flex; justify-content:space-between; gap:10px; align-items:center;"><span><strong>#${idx + 1}</strong> ${escapeHtml(primary)}</span><span class="likeCount">${l.totalLikes}</span></div>`;
+        el.innerHTML = `<div style="display:flex; justify-content:space-between; gap:10px; align-items:center;"><span><strong>#${idx + 1}</strong> ${escapeHtml(primary)}</span><span class="likeCount">${fmtCount(l.value)} ${escapeHtml(config.leaderboardMetric)}</span></div>`;
         likesListEl.appendChild(el);
       });
     }
@@ -3013,8 +3491,60 @@
       URL.revokeObjectURL(url);
     }
 
+    function updateConversationEventFilterControls() {
+      const visibleTypes = new Set(TTDash.visibleConversationEventTypes(state.conversationEventFilters));
+      conversationEventFilterBtns.forEach((button) => {
+        const enabled = visibleTypes.has(button.dataset.eventFilter);
+        button.checked = enabled;
+      });
+      conversationEventFilterSettings.forEach((input) => {
+        input.checked = visibleTypes.has(input.dataset.eventFilterSetting);
+      });
+    }
+
+    function setConversationEventFilter(type, enabled) {
+      const key = CONVERSATION_EVENT_CONFIG_KEYS[type];
+      if (!key) return;
+      state.conversationEventFilters[type] = enabled;
+      config[key] = enabled;
+      updateConversationEventFilterControls();
+      recomputeOrder();
+      renderList();
+      if (state.openUser) renderDetail(state.openUser, { keepScroll: true });
+      updateSavedSettingsLink();
+    }
+
+    const conversationSortControl = TTDash.bindExclusiveChoice(conversationSortToggle, {
+      value: config.conversationSort || "wait",
+      onChange: (value) => {
+        config.conversationSort = value;
+        recomputeOrder(); renderList(); updateSavedSettingsLink();
+      },
+    });
+    const conversationSortDirectionControl = TTDash.bindExclusiveChoice(conversationSortDirectionToggle, {
+      value: config.conversationSortDirection || "forward",
+      onChange: (value) => {
+        config.conversationSortDirection = value;
+        recomputeOrder(); renderList(); updateSavedSettingsLink();
+      },
+    });
+    const leaderboardMetricControl = TTDash.bindExclusiveChoice(leaderboardMetricToggle, {
+      value: config.leaderboardMetric || "likes",
+      onChange: (value) => {
+        config.leaderboardMetric = value; renderLivePanel(); updateSavedSettingsLink();
+      },
+    });
+    const leaderboardScopeControl = TTDash.bindExclusiveChoice(leaderboardScopeToggle, {
+      value: config.leaderboardScope || "session",
+      onChange: (value) => {
+        config.leaderboardScope = value; renderLivePanel(); updateSavedSettingsLink();
+      },
+    });
+
     function syncUiFromConfig() {
       wsUrlInput.value = config.wsUrl;
+      connectionPresetSelect.value = ["tikfinity", "customConnector", "manual"].includes(config.connectionPreset)
+        ? config.connectionPreset : "manual";
       themeSelect.value = config.theme;
       if (demoThemeSelect) demoThemeSelect.value = config.theme;
       textSizeSelect.value = state.settings.textSize;
@@ -3028,11 +3558,20 @@
       if (rawFeedIncludeGiftsToggle) rawFeedIncludeGiftsToggle.checked = state.rawFeedFilters.gifts;
       if (rawFeedIncludeSharesToggle) rawFeedIncludeSharesToggle.checked = state.rawFeedFilters.shares;
       if (rawFeedIncludeFollowsToggle) rawFeedIncludeFollowsToggle.checked = state.rawFeedFilters.follows;
-      if (rawFeedIncludeJoinsToggle) rawFeedIncludeJoinsToggle.checked = state.rawFeedFilters.joins;
       if (rawFeedIncludeSubsToggle) rawFeedIncludeSubsToggle.checked = state.rawFeedFilters.subs;
       if (thankYouReminderSecondsInput) thankYouReminderSecondsInput.value = String(state.settings.thankYouReminderSeconds ?? "");
       if (historyMaxMessagesInput) historyMaxMessagesInput.value = String(config.historyMaxMessages ?? "");
       if (historyRetentionDaysInput) historyRetentionDaysInput.value = String(config.historyRetentionDays ?? "");
+      if (displayModeSelect) displayModeSelect.value = config.displayMode || "standard";
+      conversationSortControl.setValue(config.conversationSort || "wait");
+      conversationSortDirectionControl.setValue(config.conversationSortDirection || "forward");
+      leaderboardMetricControl.setValue(config.leaderboardMetric || "likes");
+      leaderboardScopeControl.setValue(config.leaderboardScope || "session");
+      if (bigGiftThresholdInput) bigGiftThresholdInput.value = String(config.bigGiftThreshold ?? 1000);
+      if (staleMinutesInput) staleMinutesInput.value = String(config.staleMinutes ?? 5);
+      if (longWaitMinutesInput) longWaitMinutesInput.value = String(config.longWaitMinutes ?? 15);
+      document.body.dataset.displayMode = config.displayMode || "standard";
+      updateConversationEventFilterControls();
       nameFormatSelect.value = state.settings.nameFormat;
       if (overlayNameFormatSelect) overlayNameFormatSelect.value = state.settings.overlayNameFormat;
       if (overlayShowAvatarToggle) overlayShowAvatarToggle.checked = state.settings.overlayShowAvatar;
@@ -3135,7 +3674,20 @@
     openHelpBtn.onclick = () => helpModal.classList.add("open");
     closeHelpBtn.onclick = () => helpModal.classList.remove("open");
 
-    connectBtn.onclick = () => { config.wsUrl = wsUrlInput.value.trim() || DEFAULT_CONFIG.wsUrl; updateSavedSettingsLink(); connectLive(); };
+    const connectionUrls = { tikfinity: "ws://localhost:21213/", customConnector: "ws://127.0.0.1:4571" };
+    connectionPresetSelect.onchange = () => {
+      config.connectionPreset = connectionPresetSelect.value;
+      if (connectionUrls[config.connectionPreset]) config.wsUrl = wsUrlInput.value = connectionUrls[config.connectionPreset];
+      updateSavedSettingsLink();
+      if (state.socket) connectLive();
+    };
+    wsUrlInput.onchange = () => {
+      config.wsUrl = wsUrlInput.value.trim() || connectionUrls[config.connectionPreset] || DEFAULT_CONFIG.wsUrl;
+      if (config.wsUrl !== connectionUrls[config.connectionPreset]) config.connectionPreset = connectionPresetSelect.value = "manual";
+      wsUrlInput.value = config.wsUrl;
+      updateSavedSettingsLink();
+    };
+    connectBtn.onclick = () => { wsUrlInput.onchange(); connectLive(); };
     disconnectBtn.onclick = () => disconnectLive();
     themeSelect.onchange = () => { config.theme = themeSelect.value; applyTheme(config.theme); if (demoThemeSelect) demoThemeSelect.value = config.theme; updateSavedSettingsLink(); };
     if (demoThemeSelect) demoThemeSelect.onchange = () => { config.theme = demoThemeSelect.value; applyTheme(config.theme); if (themeSelect) themeSelect.value = config.theme; updateSavedSettingsLink(); };
@@ -3540,7 +4092,6 @@
     if (rawFeedIncludeGiftsToggle) rawFeedIncludeGiftsToggle.onchange = () => setRawFeedFilter("gifts", "rawFeedIncludeGifts", rawFeedIncludeGiftsToggle);
     if (rawFeedIncludeSharesToggle) rawFeedIncludeSharesToggle.onchange = () => setRawFeedFilter("shares", "rawFeedIncludeShares", rawFeedIncludeSharesToggle);
     if (rawFeedIncludeFollowsToggle) rawFeedIncludeFollowsToggle.onchange = () => setRawFeedFilter("follows", "rawFeedIncludeFollows", rawFeedIncludeFollowsToggle);
-    if (rawFeedIncludeJoinsToggle) rawFeedIncludeJoinsToggle.onchange = () => setRawFeedFilter("joins", "rawFeedIncludeJoins", rawFeedIncludeJoinsToggle);
     if (rawFeedIncludeSubsToggle) rawFeedIncludeSubsToggle.onchange = () => setRawFeedFilter("subs", "rawFeedIncludeSubs", rawFeedIncludeSubsToggle);
     if (thankYouReminderSecondsInput) {
       thankYouReminderSecondsInput.addEventListener("change", (e) => {
@@ -3570,9 +4121,43 @@
     if (detailNotesInput) {
       detailNotesInput.addEventListener("input", (e) => {
         if (!state.openUser) return;
-        updateProfile(state.openUser, { notes: e.target.value });
+        updateProfile(state.openUser, { generalNotes: e.target.value });
       });
     }
+    if (detailExperienceNotesInput) {
+      detailExperienceNotesInput.addEventListener("input", (e) => {
+        if (!state.openUser) return;
+        updateProfile(state.openUser, { experienceNotes: e.target.value });
+      });
+    }
+    if (displayModeSelect) displayModeSelect.onchange = () => {
+      config.displayMode = displayModeSelect.value;
+      document.body.dataset.displayMode = config.displayMode;
+      updateSavedSettingsLink();
+    };
+    if (bigGiftThresholdInput) bigGiftThresholdInput.onchange = () => {
+      config.bigGiftThreshold = clampNumber(bigGiftThresholdInput.value, { min: 0, max: 1000000000, fallback: 1000 });
+      bigGiftThresholdInput.value = String(config.bigGiftThreshold); updateSavedSettingsLink();
+    };
+    if (staleMinutesInput) staleMinutesInput.onchange = () => {
+      config.staleMinutes = clampNumber(staleMinutesInput.value, { min: 1, max: 1440, fallback: 5 });
+      staleMinutesInput.value = String(config.staleMinutes); renderList(); updateSavedSettingsLink();
+    };
+    if (longWaitMinutesInput) longWaitMinutesInput.onchange = () => {
+      config.longWaitMinutes = clampNumber(longWaitMinutesInput.value, { min: 1, max: 10080, fallback: 15 });
+      longWaitMinutesInput.value = String(config.longWaitMinutes); renderList(); updateSavedSettingsLink();
+    };
+    conversationEventFilterBtns.forEach((button) => {
+      button.onchange = () => {
+        const type = button.dataset.eventFilter;
+        setConversationEventFilter(type, button.checked);
+      };
+    });
+    conversationEventFilterSettings.forEach((input) => {
+      input.onchange = () => setConversationEventFilter(input.dataset.eventFilterSetting, input.checked);
+    });
+    if (clearOverlayBtn) clearOverlayBtn.onclick = () => { setOverlaySelection(null); renderOverlayBox(); if (state.openUser) renderDetail(state.openUser, { keepScroll: true }); };
+    document.getElementById("dismissBigGiftAlert")?.addEventListener("click", () => document.getElementById("bigGiftAlert")?.classList.remove("show"));
     if (historyMaxMessagesInput) {
       historyMaxMessagesInput.addEventListener("change", (e) => {
         config.historyMaxMessages = clampNumber(e.target.value, { min: 0, max: 100000, fallback: DEFAULT_CONFIG.historyMaxMessages });
@@ -3592,22 +4177,20 @@
       });
     }
     if (exportHistoryBtn) {
-      exportHistoryBtn.onclick = () => {
-        const snapshot = buildHistorySnapshot();
-        const exportPayload = {
-          exportedAt: Date.now(),
-          history: snapshot,
-          profiles: [...state.userProfiles.values()],
-          settings: {
-            historyMaxMessages: config.historyMaxMessages,
-            historyRetentionDays: config.historyRetentionDays,
-          },
-        };
-        downloadJson(exportPayload, `ttdash-history-${new Date().toISOString().slice(0, 10)}.json`);
+      exportHistoryBtn.onclick = async () => {
+        const snapshot = state.dashboardStore
+          ? await state.dashboardStore.exportSnapshot(config)
+          : { version: 1, participants: [], events: [], sessions: [], meta: [], settings: config };
+        const exportPayload = TTDash.sanitizeDashboardSnapshot(snapshot);
+        downloadJson(exportPayload, `ttdash-backup-${new Date().toISOString().slice(0, 10)}.json`);
       };
     }
     if (clearHistoryBtn) {
-      clearHistoryBtn.onclick = () => {
+      clearHistoryBtn.onclick = async () => {
+        if (state.dashboardStore) {
+          const snapshot = await state.dashboardStore.exportSnapshot(config);
+          await state.dashboardStore.importSnapshot({ ...snapshot, events: [] });
+        }
         localStorage.removeItem(HISTORY_STORAGE_KEY);
         state.threads.clear();
         state.order = [];
@@ -3630,6 +4213,10 @@
         if (detailNotesInput) {
           detailNotesInput.value = "";
           detailNotesInput.disabled = true;
+        }
+        if (detailExperienceNotesInput) {
+          detailExperienceNotesInput.value = "";
+          detailExperienceNotesInput.disabled = true;
         }
         renderList();
         renderActive();
@@ -3702,6 +4289,37 @@
       renderList();
       priorityToggle.textContent = t.priority ? "★ Priority" : "☆ Priority";
       scheduleHistorySave();
+      persistParticipantDurably(t.userKey);
+    };
+    if (acknowledgeConversationBtn) acknowledgeConversationBtn.onclick = () => {
+      if (!state.openUser) return;
+      acknowledgeConversation(state.openUser);
+      renderDetail(state.openUser, { keepScroll: true }); renderList(); updateMeta();
+    };
+    if (archiveConversationBtn) archiveConversationBtn.onclick = () => {
+      if (!state.openUser) return;
+      const archivedUser = state.openUser;
+      shelveConversation(archivedUser);
+      state.openUser = null;
+      state.readWindow = null;
+      renderList(); renderActive(); updateMeta();
+      messagePane.innerHTML = '<div class="empty">Conversation archived. A new matching event will return it to the queue.</div>';
+    };
+    if (archiveAllConversationsBtn) archiveAllConversationsBtn.onclick = () => {
+      const visibleUserKeys = state.settings.rawFeed
+        ? [...new Set(rawFeedEntriesForDisplay().map((entry) => entry.userKey))]
+        : visibleConversationRows().map(({ thread }) => thread.userKey);
+      const archiveUserKeys = visibleUserKeys.filter((userKey) => !state.threads.get(userKey)?.shelvedAt);
+      if (!archiveUserKeys.length) return;
+      archiveUserKeys.forEach((userKey) => shelveConversation(userKey));
+      if (state.openUser && archiveUserKeys.includes(state.openUser)) {
+        state.openUser = null;
+        state.readWindow = null;
+      }
+      renderList();
+      renderActive();
+      updateMeta();
+      messagePane.innerHTML = `<div class="empty">${archiveUserKeys.length} visible conversation${archiveUserKeys.length === 1 ? "" : "s"} archived. New matching activity will resume existing history.</div>`;
     };
 
     function openRawFeedEntry(entry) {
@@ -3714,13 +4332,9 @@
 
     function openThread(userKey) {
       clearThreadListSelection();
-      if (state.openUser && state.openUser !== userKey) {
-        shelveConversation(state.openUser);
-        markRawFeedAsRead(state.openUser);
-      }
+      if (state.openUser && state.openUser !== userKey) markRawFeedAsRead(state.openUser);
       state.openUser = userKey;
       if (state.settings.rawFeed) state.rawFeedFocusUser = userKey;
-      unshelveConversation(userKey);
       markRawFeedAsRead(userKey);
       const t = state.threads.get(userKey);
       if (!t) return;
@@ -3744,7 +4358,7 @@
         countPill.textContent = `${unread} unread • ${eligible.length} feed events`;
         return;
       }
-      const total = state.threads.size;
+      const total = [...state.threads.values()].filter((thread) => thread.messages.length > 0).length;
       const unread = [...state.threads.values()].reduce((sum, thread) => sum + getThreadUnreadCount(thread), 0);
       countPill.textContent = `${unread} unread • ${total} conversations`;
     }
@@ -3753,16 +4367,13 @@
     markFollowersRead.onclick = () => { state.live.followers = state.live.followers.map((f) => ({ ...f, highlighted: false })); renderLivePanel(); };
     resetLikesBtn.onclick = () => {
       state.likeBoard.byUser.clear();
-      state.threads.forEach((t) => { t.likeCount = 0; });
+      state.contributionState = TTDash.resetSessionContributions(state.contributionState, state.contributionState.activeSession);
       renderLivePanel();
       if (state.openUser) renderDetail(state.openUser, { keepScroll: true });
       scheduleHistorySave();
     };
     toggleDetailBtn.onclick = () => {
-      if (state.openUser) {
-        shelveConversation(state.openUser);
-        markRawFeedAsRead(state.openUser);
-      }
+      if (state.openUser) markRawFeedAsRead(state.openUser);
       state.rawFeedFocusUser = null;
       state.openUser = null;
       state.readWindow = null;
@@ -3781,6 +4392,10 @@
       if (detailNotesInput) {
         detailNotesInput.value = "";
         detailNotesInput.disabled = true;
+      }
+      if (detailExperienceNotesInput) {
+        detailExperienceNotesInput.value = "";
+        detailExperienceNotesInput.disabled = true;
       }
       detailTags.innerHTML = "";
       priorityToggle.textContent = "☆ Priority";
@@ -3812,18 +4427,23 @@
         }
       };
     }
-    if (config.seedDemo || DEBUG) seedStatic();
-    renderList();
-    renderActive();
-    updateMeta();
-    if (state.openUser) {
-      renderDetail(state.openUser);
-    } else {
-      messagePane.innerHTML = '<div class="empty">No conversation selected.</div>';
+    async function startDashboard() {
+      try { await initializeDurableStore(); } catch (error) { showStorageStatus({ mode: "memory", saved: false, message: `Local saving unavailable: ${error.message}` }); }
+      recomputeOrder();
+      if (config.seedDemo || DEBUG) seedStatic();
+      renderList();
+      renderActive();
+      updateMeta();
+      if (state.openUser) {
+        renderDetail(state.openUser);
+      } else {
+        messagePane.innerHTML = '<div class="empty">No conversation selected.</div>';
+      }
+      if (config.seedDemo || DEBUG) startDebugStream();
+      if (config.autoConnect) connectLive();
+      renderLivePanel();
     }
-    if (config.seedDemo || DEBUG) startDebugStream();
-    if (config.autoConnect) connectLive();
-    renderLivePanel();
+    startDashboard();
   </script>
 </body>
 </html>
