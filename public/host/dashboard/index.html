@@ -1420,8 +1420,8 @@
       }
       return {
         userKey: thread.userKey || thread.username || uuid(),
-        username: thread.username || thread.userKey || "Guest",
-        displayName: thread.displayName || thread.username || "Guest",
+        username: usableHandle(thread.username) || (thread.displayName && !/^\d+$/.test(String(thread.displayName).trim()) ? thread.displayName : "Guest"),
+        displayName: (!/^\d+$/.test(String(thread.displayName || "").trim()) && thread.displayName) || usableHandle(thread.username) || "Guest",
         messages,
         lastAt: normalizeTime(thread.lastAt || Date.now()),
         lastReadAt,
@@ -2471,10 +2471,17 @@
     }
     const setConnectionStatus = (label, tone = "var(--text)") => { connectionStatus.textContent = label; connectionStatus.style.color = tone; };
     const extractAvatar = (d) => d?.avatarThumb || d?.avatarUrl || d?.profilePictureUrl || d?.profilePicUrl || d?.profile_picture_url || d?.avatar || null;
+    const usableHandle = (value) => {
+      const handle = String(value ?? "").trim().replace(/^@/, "");
+      return handle && !/^\d+$/.test(handle) ? handle : "";
+    };
     const getUserIdentity = (data = {}) => {
-      const displayName = data?.nickname || data?.nickName || data?.displayName || data?.userName || data?.user_name || null;
-      const username = data?.uniqueId || data?.userId || data?.username || data?.user_id || data?.uid || displayName || "Guest";
-      const userKey = data?.userId || data?.uniqueId || username;
+      const userId = String(data?.userId ?? data?.user_id ?? data?.uid ?? "").trim();
+      const displayName = String(data?.nickname ?? data?.nickName ?? data?.displayName ?? data?.display_name ?? "").trim();
+      const handle = [data?.uniqueId, data?.unique_id, data?.username, data?.userName, data?.user_name]
+        .map(usableHandle).find(Boolean) || "";
+      const username = handle || displayName || "Guest";
+      const userKey = userId || handle || username;
       const avatarUrl = extractAvatar(data);
       return { displayName: displayName || username, username, userKey, avatarUrl };
     };
@@ -3037,8 +3044,8 @@
     }
 
     const formatUsername = (username) => {
-      if (!username) return "";
-      return username.startsWith("@") ? username : `@${username}`;
+      const handle = usableHandle(username);
+      return handle ? `@${handle}` : "";
     };
     const formatName = (userKey, username, displayName, fallback = "Unknown") => {
       const customName = userKey ? state.userProfiles.get(userKey)?.customName?.trim() : "";

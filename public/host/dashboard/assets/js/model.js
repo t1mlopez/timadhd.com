@@ -10,8 +10,10 @@
 
   const normalizeIdentity = (input = {}) => {
     const userId = cleanString(input.userId ?? input.user_id ?? input.uid);
-    const username = cleanString(input.uniqueId ?? input.unique_id ?? input.username ?? input.userName ?? input.user_name);
-    const displayName = cleanString(input.displayName ?? input.display_name ?? input.nickname ?? input.nickName) || username || userId || 'Guest';
+    const username = [input.uniqueId, input.unique_id, input.username, input.userName, input.user_name]
+      .map((value) => cleanString(value).replace(/^@/, ''))
+      .find((value) => value && !/^\d+$/.test(value)) || '';
+    const displayName = cleanString(input.displayName ?? input.display_name ?? input.nickname ?? input.nickName) || username || 'Guest';
     const id = userId || username.toLowerCase() || `guest:${displayName.toLowerCase()}`;
     const avatarUrl = cleanString(
       input.avatarUrl ?? input.avatar_url ?? input.avatarThumb ?? input.avatar_thumb
@@ -52,8 +54,10 @@
   const mergePersistedParticipant = (thread, participant = {}) => {
     const merged = {
       ...thread,
-      username: participant.username || thread.username,
-      displayName: participant.displayName || thread.displayName,
+      username: (/^\d+$/.test(String(participant.username || '').trim()) ? '' : participant.username)
+        || (/^\d+$/.test(String(thread.username || '').trim()) ? '' : thread.username)
+        || [participant.displayName, thread.displayName].find((value) => value && !/^\d+$/.test(String(value).trim())) || 'Guest',
+      displayName: [participant.displayName, thread.displayName, participant.username, thread.username].find((value) => value && !/^\d+$/.test(String(value).trim())) || 'Guest',
       avatarUrl: participant.avatarUrl || thread.avatarUrl,
     };
     if (Object.prototype.hasOwnProperty.call(participant, 'archivedAt')) {
