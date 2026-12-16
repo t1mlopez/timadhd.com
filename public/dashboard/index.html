@@ -16,6 +16,7 @@
   #container.two-vertical {
     grid-template-columns:minmax(0,1fr); grid-template-rows:repeat(2,minmax(0,1fr));
   }
+  #container.one-panel { grid-template-columns:minmax(0,1fr); }
   iframe { display:block; width:100%; height:100%; border:0; background:black; }
   #layoutToggle {
     position:fixed; bottom:12px; right:12px; width:auto; margin:0;
@@ -96,6 +97,7 @@ const loadBtn = get("loadBtn");
 const SIDE = "two-horizontal";
 const STACK = "two-vertical";
 const KEY = "tikfinitySettings";
+const panelCount = params => params.get("panels") === "1" ? "1" : "2";
 const TIM_CID = "1641860";
 const params = new URLSearchParams(window.location.search);
 const cidValue = value => /^\d+$/.test(value ?? "") ? value : "";
@@ -124,7 +126,18 @@ function createFrame(cid, did, index) {
 
 function showFeeds(cid) {
   const panels = [panelValue(params.get("did1"), "1"), panelValue(params.get("did2"), "2")];
-  board.append(...panels.map((did, index) => createFrame(cid, did, index + 1)));
+  const count = panelCount(params);
+  board.append(...panels.slice(0, Number(count)).map((did, index) => createFrame(cid, did, index + 1)));
+  if (params.has("did3") || params.get("panels") !== count) {
+    params.delete("did3");
+    params.set("panels", count);
+    updateURL();
+  }
+
+  if (count === "1") {
+    board.className = "one-panel";
+    return;
+  }
 
   let layout = layoutValue(params.get("layout"));
   function showLayout() {
@@ -133,11 +146,6 @@ function showFeeds(cid) {
     toggle.setAttribute("aria-label", "Switch to " + toggle.textContent.toLowerCase());
   }
 
-  // Old three-panel bookmarks open in side-by-side mode; no third source is loaded.
-  if (params.has("did3")) {
-    params.delete("did3");
-    updateURL();
-  }
   showLayout();
   toggle.hidden = params.get("controls") === "0";
   toggle.addEventListener("click", () => {
@@ -180,7 +188,7 @@ function showSetup() {
     try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch {}
     loadBtn.textContent = "Loading…";
     loadBtn.disabled = true;
-    window.location.search = new URLSearchParams(settings).toString();
+    window.location.search = new URLSearchParams({...settings, panels:panelCount(params)}).toString();
   });
   updateLoadState();
 }
