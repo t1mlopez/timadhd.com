@@ -97,7 +97,8 @@ const loadBtn = get("loadBtn");
 const SIDE = "two-horizontal";
 const STACK = "two-vertical";
 const KEY = "tikfinitySettings";
-const panelCount = params => params.get("panels") === "1" ? "1" : "2";
+const isGlasses = params => params.get("me") === "timsglasses";
+const panelCount = params => (isGlasses(params) || params.get("panels") === "1") ? "1" : "2";
 const TIM_CID = "1641860";
 const params = new URLSearchParams(window.location.search);
 const cidValue = value => /^\d+$/.test(value ?? "") ? value : "";
@@ -193,7 +194,7 @@ function showSetup() {
   updateLoadState();
 }
 
-const cid = cidValue(params.get("cid")) || (params.get("me") === "tim" ? TIM_CID : "");
+const cid = cidValue(params.get("cid")) || ((params.get("me") === "tim" || isGlasses(params)) ? TIM_CID : "");
 if (cid) showFeeds(cid);
 else showSetup();
 </script>
